@@ -6,10 +6,10 @@ export const ROWS = 13
 export interface Block { frequency: Frequency; tasks: Task[] }
 
 /** Cuts the sections into pages. A heading takes one row; long sections continue on the next page. */
-export function cleaningPages(tasks: Task[], period: Frequency | 'all', rows = ROWS): Block[][] {
+export function cleaningPages(tasks: Task[], periods: Frequency[], rows = ROWS): Block[][] {
   const pages: Block[][] = [[]]
   let used = 0
-  for (const frequency of period === 'all' ? FREQUENCIES : [period]) {
+  for (const frequency of periods.length ? FREQUENCIES.filter((f) => periods.includes(f)) : FREQUENCIES) {
     let rest = tasks.filter((t) => t.frequency === frequency)
     do {
       // A heading is never left alone at the bottom of a page.

@@ -196,10 +196,108 @@ test('cleaning: check off, and show one period only', async () => {
   await task.getByRole('checkbox').click()
   await expect(task).toHaveClass(/done/)
   await shot('cleaning')
-  await page.getByLabel('Show').selectOption('monthly')
+  await button('Add a task (Weekly)').click()
+  await dialog().getByLabel('Name').fill('Laundry')
+  await button('Save').click()
+
+  // Several periods can be ticked at once.
+  const picker = page.locator('.multi')
+  await picker.locator('summary').click()
+  await picker.getByLabel('Weekly', { exact: true }).click()
   await expect(page.locator('.task-group')).toHaveCount(1)
+  await picker.getByLabel('Monthly', { exact: true }).click()
+  await expect(page.locator('.task-group')).toHaveCount(2)
   await expect(task).toHaveCount(0)
-  await page.getByLabel('Show').selectOption('all')
+  await shot('cleaning-picker')
+  await picker.getByRole('button', { name: 'Everything' }).click()
+  await expect(task).toHaveCount(1)
+  await page.locator('.page-title h1').first().click()
+  await expect(picker).not.toHaveAttribute('open')
+})
+
+test('cleaning tasks show on the calendar and can be ticked there', async () => {
+  await go('calendar')
+  await button('Month').click()
+  await button('Today').click()
+  const today = page.locator('.month .day:has(.day-number.today)')
+  await expect(today.locator('.task-chip')).toHaveText('Laundry')
+  await today.click()
+  await dialog().getByRole('checkbox').click()
+  await expect(dialog().getByRole('checkbox')).toBeChecked()
+  await shot('calendar-task')
+  await button('Close').click()
+  await expect(today.locator('.task-chip')).toHaveClass(/done/)
+  await shot('calendar-tasks')
+})
+
+test('filter by the year something was watched', async () => {
+  await page.evaluate(async () => {
+    const [first] = (await (window as any).journal.load()).items.filter((i: any) => i.type === 'movie')
+    await (window as any).journal.saveItem({ ...first, status: 'done', doneOn: '2025-06-01' })
+  })
+  await page.reload()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await go('cinema')
+  await page.getByLabel('Year watched').selectOption('2025')
+  await expect(page.locator('.frame')).toHaveCount(1)
+  await shot('cinema-year')
+  await button('Clear').click()
+})
+
+test('colors can be changed and reset', async () => {
+  await go('settings')
+  await button('Choose your colors').click()
+  await expect(spread()).toHaveAttribute('data-spread', '1')
+  await page.getByLabel('Paper').fill('#e6f0ff')
+  await page.getByLabel('Music').fill('#224466')
+  await expect(spread()).toHaveCSS('background-color', 'rgb(230, 240, 255)')
+  await expect(tab('music').locator('..')).toHaveCSS('background-color', 'rgb(34, 68, 102)')
+  await shot('colors')
+  await button('Back to the original colors').click()
+  await expect(spread()).toHaveCSS('background-color', 'rgb(253, 238, 241)')
+})
+
+test('the window can be moved, and lets clicks through where nothing is drawn', async () => {
+  await app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows()[0]
+    window.setIgnoreMouseEvents = (ignore) => void ((globalThis as any).ignoring = ignore)
+  })
+  const ignoring = () => app.evaluate(() => (globalThis as any).ignoring)
+  // Between the last bookmark and the settings one there is only desktop.
+  const music = (await tab('music').boundingBox())!
+  await page.mouse.move(music.x + music.width / 2, music.y + music.height + 90)
+  await expect.poll(ignoring).toBe(true)
+  await page.mouse.move(music.x + music.width / 2, music.y + music.height / 2)
+  await expect.poll(ignoring).toBe(false)
+
+  const place = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds())
+  const before = await place()
+  await page.evaluate(() => {
+    ;(window as any).shell.send('grab')
+    ;(window as any).shell.send('move', 30, 20)
+  })
+  await expect.poll(async () => (await place()).x).toBe(before.x + 30)
+  expect((await place()).width).toBe(before.width)
+})
+
+test('the window has its own buttons and can be resized', async () => {
+  const bounds = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds())
+  const start = await bounds()
+  await page.evaluate(() => {
+    ;(window as any).shell.send('grab')
+    ;(window as any).shell.send('resize', -150, -20)
+  })
+  await expect.poll(async () => (await bounds()).width).toBeLessThan(start.width)
+  const small = await bounds()
+  expect(small.width / small.height).toBeCloseTo(1304 / 788, 1)
+  await button('Make bigger or smaller').click()
+  await expect.poll(async () => (await bounds()).width).toBeGreaterThan(small.width)
+  await button('Make bigger or smaller').click()
+  await expect.poll(async () => (await bounds()).width).toBe(small.width)
+  for (const name of ['Minimize', 'Close the journal']) await expect(button(name)).toBeVisible()
+  // The window draws nothing around the book.
+  const corner = await app.evaluate(async ({ BrowserWindow }) => (await BrowserWindow.getAllWindows()[0].capturePage({ x: 2, y: 2, width: 1, height: 1 })).toBitmap()[3])
+  expect(corner).toBe(0)
 })
 
 test('bookmarks move, change name and side, and French is kept after a restart', async () => {

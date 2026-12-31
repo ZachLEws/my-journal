@@ -92,9 +92,16 @@ export interface Settings {
   order: string[] // section ids, in book order
   names: Record<string, string> // renamed bookmarks
   views: Record<string, 'pages' | 'slider'>
-  cleaningPeriod: Frequency | 'all'
+  cleaningPeriods: Frequency[] // none means every period
   coverColor: string
+  theme: Theme
+  furniture: Furniture
+  tabColors: Record<string, string> // bookmarks with their own color
+  periodColors: Partial<Record<Frequency, string>> // cleaning tasks on the calendar
 }
+
+export interface Theme { paper: string; accent: string; binding: string; ink: string }
+export interface Furniture { bookcase: string; film: string }
 
 export interface Journal {
   settings: Settings

@@ -1,5 +1,6 @@
 appId: com.myjournal.app
 productName: My Journal
+artifactName: My-Journal-${version}-${arch}.${ext}
 files:
   - out/**
   - package.json

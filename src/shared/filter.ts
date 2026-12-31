@@ -5,16 +5,18 @@ export interface Filter {
   status: Status | ''
   genre: string
   stars: number // minimum
-  year: string
+  year: string // of release
+  doneYear: string // when it was watched, read or listened to
   sort: 'added' | 'title' | 'rating' | 'year'
 }
 
-export const NO_FILTER: Filter = { query: '', status: '', genre: '', stars: 0, year: '', sort: 'added' }
+export const NO_FILTER: Filter = { query: '', status: '', genre: '', stars: 0, year: '', doneYear: '', sort: 'added' }
 
 /** "Éléphant" and "elephant" are the same when searching. */
 export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 export const yearOf = (item: Item) => item.date.slice(0, 4)
+export const doneYearOf = (item: Item) => item.doneOn.slice(0, 4)
 export const genresOf = (item: Item) => item.genre.split(',').map((g) => g.trim()).filter(Boolean)
 
 export function applyFilter(items: Item[], f: Filter): Item[] {
@@ -28,7 +30,8 @@ export function applyFilter(items: Item[], f: Filter): Item[] {
       (!f.status || item.status === f.status) &&
       (!f.genre || genresOf(item).includes(f.genre)) &&
       item.rating >= f.stars &&
-      (!f.year || yearOf(item) === f.year)
+      (!f.year || yearOf(item) === f.year) &&
+      (!f.doneYear || doneYearOf(item) === f.doneYear)
     )
   })
   if (f.sort === 'title') found.sort((a, b) => a.title.localeCompare(b.title))

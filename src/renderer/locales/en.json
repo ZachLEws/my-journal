@@ -166,7 +166,15 @@
     "bookmarks": "Bookmarks",
     "side_left": "On the left",
     "side_right": "On the right",
-    "bookmarkHelp": "Drag a bookmark to move its section. Open a section, then use the pencil on its bookmark to rename it."
+    "bookmarkHelp": "Drag a bookmark to move its section. Open a section, then use the pencil on its bookmark to rename it.",
+    "colors": "Colors",
+    "chooseColors": "Choose your colors",
+    "back": "Back to settings",
+    "theme": "Theme",
+    "furniture": "Furniture",
+    "periods": "Cleaning on the calendar",
+    "resetColors": "Back to the original colors",
+    "coverColorHelp": "The cover color is changed on the cover, with Decorate."
   },
   "bookmarks": {
     "label": "Bookmarks",
@@ -194,7 +202,17 @@
     "by_title": "Title A–Z",
     "by_rating": "Best rated",
     "by_year": "Newest",
-    "clear": "Clear"
+    "clear": "Clear",
+    "doneYear": {
+      "movie": "Year watched",
+      "book": "Year read",
+      "song": "Year listened"
+    },
+    "anyDoneYear": {
+      "movie": "Watched any year",
+      "book": "Read any year",
+      "song": "Listened any year"
+    }
   },
   "statusDate": {
     "movie": {
@@ -260,5 +278,19 @@
     "leaf": "Leaf",
     "tape": "Tape",
     "stripes": "Striped tape"
+  },
+  "color": {
+    "paper": "Paper",
+    "accent": "Buttons and highlights",
+    "binding": "Binding",
+    "ink": "Writing",
+    "bookcase": "Bookcase",
+    "film": "Film strip"
+  },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Make bigger or smaller",
+    "close": "Close the journal",
+    "resize": "Drag to resize"
   }
 }

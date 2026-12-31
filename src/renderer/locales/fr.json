@@ -166,7 +166,15 @@
     "bookmarks": "Signets",
     "side_left": "À gauche",
     "side_right": "À droite",
-    "bookmarkHelp": "Glissez un signet pour déplacer sa section. Ouvrez une section, puis utilisez le crayon de son signet pour la renommer."
+    "bookmarkHelp": "Glissez un signet pour déplacer sa section. Ouvrez une section, puis utilisez le crayon de son signet pour la renommer.",
+    "colors": "Couleurs",
+    "chooseColors": "Choisir vos couleurs",
+    "back": "Retour aux réglages",
+    "theme": "Thème",
+    "furniture": "Meubles",
+    "periods": "Ménage dans le calendrier",
+    "resetColors": "Revenir aux couleurs d'origine",
+    "coverColorHelp": "La couleur de la couverture se change sur la couverture, avec Décorer."
   },
   "bookmarks": {
     "label": "Signets",
@@ -194,7 +202,17 @@
     "by_title": "Titre A–Z",
     "by_rating": "Mieux notés",
     "by_year": "Plus récents",
-    "clear": "Effacer"
+    "clear": "Effacer",
+    "doneYear": {
+      "movie": "Année de visionnage",
+      "book": "Année de lecture",
+      "song": "Année d'écoute"
+    },
+    "anyDoneYear": {
+      "movie": "Vu : toute année",
+      "book": "Lu : toute année",
+      "song": "Écouté : toute année"
+    }
   },
   "statusDate": {
     "movie": {
@@ -260,5 +278,19 @@
     "leaf": "Feuille",
     "tape": "Ruban adhésif",
     "stripes": "Ruban rayé"
+  },
+  "color": {
+    "paper": "Papier",
+    "accent": "Boutons et surlignage",
+    "binding": "Reliure",
+    "ink": "Écriture",
+    "bookcase": "Bibliothèque",
+    "film": "Pellicule"
+  },
+  "window": {
+    "minimize": "Réduire",
+    "maximize": "Agrandir ou rétrécir",
+    "close": "Fermer le journal",
+    "resize": "Glisser pour redimensionner"
   }
 }

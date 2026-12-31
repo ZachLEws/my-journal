@@ -2,9 +2,11 @@
 
 A personal journal for Windows and Mac, in French and English: calendar, mood tracker, cleaning schedule, cinema, library and music. Everything is stored on your computer. It looks and turns like a paper journal: a cover you decorate, an index, then one section per bookmark.
 
+- The window is the book itself. Drag it by the top edge or the binding, resize it with the corner grip; minimize, maximize and close are at the top right. Clicks around the book go to whatever is behind it.
 - Turn pages with the folded corners or the arrow keys, or click a bookmark.
 - Drag bookmarks to reorder the book; rename one with the pencil on the open bookmark.
-- Settings: language, bookmarks on the left or right, backup.
+- Settings: language, colors, bookmarks on the left or right, backup.
+- Cleaning tasks, except daily ones, show on the calendar on the day they are due.
 
 ## Run it
 
@@ -14,13 +16,24 @@ npm run dev          # start the app while working on it
 npm test             # unit tests
 npm run test:e2e     # drives the real app with a temporary, empty journal
 npm run dist:win     # Windows installer, in dist/
+npm run icon         # redraw build/icon.png after changing logo.svg
 ```
 
-## Mac version
+## Releasing
 
-It can only be built on macOS. Push the repository to GitHub, open the **Actions** tab, run **Build installers** and download the `my-journal-macos-latest` file.
+Push a version tag and GitHub builds the Windows installer and the Mac `.dmg` files (Apple Silicon and Intel), then publishes them as a release:
 
-The app is not signed with an Apple certificate, so the first launch is blocked. Allow it in **System Settings → Privacy & Security → Open Anyway**.
+```
+git tag v0.3.0
+git push origin v0.3.0
+```
+
+The app takes its version number from the tag. **Actions > Release > Run workflow** builds the same files without publishing them. The Mac version can only be built this way, or on a Mac.
+
+The apps are not signed with a paid certificate, so the first launch shows a warning:
+
+- Windows: **More info > Run anyway**.
+- Mac: **System Settings > Privacy & Security > Open Anyway**.
 
 ## Updating
 

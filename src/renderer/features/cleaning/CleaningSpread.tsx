@@ -10,6 +10,7 @@ import { DeleteButton } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
 import { sectionName } from '../registry'
 import { cleaningPages, type Block } from './pages'
+import { PeriodPicker } from './PeriodPicker'
 import { TaskForm } from './TaskForm'
 
 const newTask = (frequency: Frequency): Task => {
@@ -27,7 +28,7 @@ const newTask = (frequency: Frequency): Task => {
   }
 }
 
-const pagesOf = (journal: Journal) => cleaningPages(journal.tasks, journal.settings.cleaningPeriod)
+const pagesOf = (journal: Journal) => cleaningPages(journal.tasks, journal.settings.cleaningPeriods)
 export const cleaningSpreads = (journal: Journal) => Math.ceil(pagesOf(journal).length / 2)
 
 export function CleaningSpread({ spread }: { spread: number }) {
@@ -35,7 +36,12 @@ export function CleaningSpread({ spread }: { spread: number }) {
   const { journal, act, set, go } = useStore()
   const [editing, setEditing] = useState<Task | null>(null)
   const pages = pagesOf(journal)
-  const period = journal.settings.cleaningPeriod
+  const periods = journal.settings.cleaningPeriods
+  const toggle = (frequency: Frequency) => {
+    const next = periods.includes(frequency) ? periods.filter((f) => f !== frequency) : [...periods, frequency]
+    void set({ cleaningPeriods: FREQUENCIES.filter((f) => next.includes(f)) })
+    go('cleaning', 0)
+  }
   const short = (date: string) => formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' })
 
   const blocks = (list: Block[] = []) =>
@@ -80,25 +86,16 @@ export function CleaningSpread({ spread }: { spread: number }) {
       <Page side="left">
         <header className="page-title">
           <h1>{sectionName('cleaning', journal.settings, t)}</h1>
-          <label className="inline">
-            {t('cleaning.show')}
-            <select
-              value={period}
-              onChange={(e) => {
-                void set({ cleaningPeriod: e.target.value as Frequency | 'all' })
-                go('cleaning', 0)
-              }}
-            >
-              <option value="all">{t('cleaning.all')}</option>
-              {FREQUENCIES.map((f) => <option key={f} value={f}>{t(`frequency.${f}`)}</option>)}
-            </select>
-          </label>
+          <PeriodPicker chosen={periods} onToggle={toggle} onClear={() => {
+            void set({ cleaningPeriods: [] })
+            go('cleaning', 0)
+          }} />
         </header>
         <div className="page-body">{blocks(pages[spread * 2])}</div>
       </Page>
       <Page side="right">
         <header className="page-title">
-          <button className="primary" onClick={() => setEditing(newTask(period === 'all' ? 'weekly' : period))}>+ {t('cleaning.addTask')}</button>
+          <button className="primary" onClick={() => setEditing(newTask(periods[0] ?? 'weekly'))}>+ {t('cleaning.addTask')}</button>
         </header>
         <div className="page-body">{blocks(pages[spread * 2 + 1])}</div>
       </Page>

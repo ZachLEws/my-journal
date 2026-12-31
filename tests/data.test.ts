@@ -45,6 +45,13 @@ describe('data', () => {
     expect(existsSync(join(dir, 'journal.db.v1.bak'))).toBe(false)
   })
 
+  it('carries the single cleaning period of version 2 over, and keeps chosen colors', () => {
+    db.prepare("INSERT INTO settings VALUES ('cleaningPeriod', 'monthly')").run()
+    expect(api().load().settings.cleaningPeriods).toEqual(['monthly'])
+    api().setSettings({ cleaningPeriods: [], tabColors: { music: '#112233' } })
+    expect(api().load().settings).toMatchObject({ cleaningPeriods: [], tabColors: { music: '#112233' } })
+  })
+
   it('upgrades a version 1 journal without losing anything, and keeps a copy of it', () => {
     const file = join(dir, 'old.db')
     const old = new DatabaseSync(file)

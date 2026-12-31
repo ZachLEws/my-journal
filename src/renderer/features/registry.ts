@@ -32,7 +32,7 @@ export const SECTIONS: Section[] = [
   { id: 'cinema', spreads: cinemaSpreads, Spread: CinemaSpread },
   { id: 'library', spreads: librarySpreads, Spread: LibrarySpread },
   { id: 'music', spreads: musicSpreads, Spread: MusicSpread },
-  { id: 'settings', spreads: one, Spread: SettingsSpread }
+  { id: 'settings', spreads: () => 2, Spread: SettingsSpread } // the second is for colors
 ]
 
 const FIXED = ['index', 'settings']

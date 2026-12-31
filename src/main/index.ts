@@ -7,6 +7,7 @@ import { createApi } from './api'
 import { readBackup, writeBackup } from './backup'
 import { COVER_NAME, removeUnused, usedImages } from './covers'
 import { openDatabase } from './db'
+import { createWindow, handleWindowActions } from './window'
 
 // Lets tests run against a throwaway folder instead of the real journal.
 if (process.env.JOURNAL_DATA_DIR) app.setPath('userData', process.env.JOURNAL_DATA_DIR)
@@ -15,16 +16,8 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'cover', privileges: { standard:
 
 let window: BrowserWindow | null = null
 
-function createWindow() {
-  window = new BrowserWindow({
-    width: 1360,
-    height: 880,
-    minWidth: 1040,
-    minHeight: 640,
-    title: 'My Journal',
-    autoHideMenuBar: true,
-    webPreferences: { preload: join(__dirname, '../preload/index.js') }
-  })
+function openWindow() {
+  window = createWindow(app.getPath('userData'))
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https:')) void shell.openExternal(url)
     return { action: 'deny' }
@@ -79,7 +72,8 @@ function start() {
     return (api[method] as (...a: unknown[]) => unknown)(...args)
   })
 
-  createWindow()
+  handleWindowActions()
+  openWindow()
 }
 
 // Two copies writing to the same database would be a problem, so only one instance runs.
@@ -91,7 +85,7 @@ else {
   })
   void app.whenReady().then(() => {
     start()
-    app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && createWindow())
+    app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && openWindow())
   })
   app.on('window-all-closed', () => process.platform !== 'darwin' && app.quit())
 }

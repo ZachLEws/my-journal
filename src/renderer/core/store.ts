@@ -1,11 +1,13 @@
 import { createContext, useContext } from 'react'
 import type { Client, ItemType, Journal, Settings } from '../../shared/types'
 import type { Filter } from '../../shared/filter'
+import type { WindowAction } from '../../shared/canvas'
 import { parts, today } from '../../shared/dates'
 
 declare global {
   interface Window {
     journal: Client
+    shell: { send: (action: WindowAction, a?: number, b?: number) => void }
   }
 }
 

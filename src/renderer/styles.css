@@ -1,12 +1,15 @@
 :root {
-  --desk: #e9bcc9; --paper: #fdeef1; --paper-deep: #f9dfe6; --card: #fff7f8; --ink: #4a2a36; --muted: #94697a;
-  --line: #e9bccb; --accent: #b8466a; --accent-soft: #f4c3d1; --danger: #a32843;
+  /* The first four and the furniture are replaced by the colors chosen in Settings; the rest follows them. */
+  --paper: #fdeef1; --accent: #b8466a; --binding: #a8516e; --ink: #4a2a36; --bookcase: #b9788a; --film: #3d222c;
+  --paper-deep: color-mix(in srgb, var(--paper), var(--accent) 9%); --card: color-mix(in srgb, var(--paper), #fff 55%);
+  --muted: color-mix(in srgb, var(--ink) 62%, var(--paper)); --line: color-mix(in srgb, var(--accent) 30%, var(--paper));
+  --accent-soft: color-mix(in srgb, var(--accent) 30%, var(--paper)); --danger: #a32843;
   --hand: 'Caveat', cursive; --serif: 'Lora', Georgia, serif;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .18 0 0 0 0 .27 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-  font: 14px/1.4 var(--serif); color: var(--ink); background: var(--desk);
+  font: 14px/1.4 var(--serif); color: var(--ink);
 }
 * { box-sizing: border-box; }
-body { margin: 0; overflow: hidden; }
+body { margin: 0; overflow: hidden; background: transparent; user-select: none; }
 h1 { font: 700 34px/1.1 var(--hand); margin: 0; }
 h2 { font: 700 23px/1.1 var(--hand); margin: 8px 0 6px; display: flex; justify-content: space-between; align-items: center; }
 h3 { font-size: 13px; margin: 10px 0 3px; }
@@ -19,7 +22,7 @@ button.danger { color: var(--danger); }
 button.icon, button.link { border: 0; background: none; padding: 2px 4px; }
 button.link { text-align: left; padding: 1px 0; }
 .icon-svg { vertical-align: middle; flex: none; }
-input, select, textarea { width: 100%; min-width: 0; border: 1.5px solid var(--line); border-radius: 4px; padding: 5px 7px; background: #fffdfd; }
+input, select, textarea { width: 100%; min-width: 0; border: 1.5px solid var(--line); border-radius: 4px; padding: 5px 7px; background: var(--card); user-select: text; }
 input[type=checkbox], input[type=radio] { width: auto; accent-color: var(--accent); }
 input[type=color] { width: 42px; height: 30px; padding: 2px; flex: none; }
 input[type=range] { accent-color: var(--accent); padding: 0; border: 0; background: none; }
@@ -28,7 +31,7 @@ label.check, label.inline { flex-direction: row; gap: 8px; align-items: center; 
 label.inline select { width: auto; }
 fieldset { border: 1.5px dashed var(--line); border-radius: 6px; margin: 0 0 10px; }
 .hint { color: var(--muted); margin: 4px 0; font-size: 12.5px; }
-.text { white-space: pre-wrap; margin: 0; }
+.text { white-space: pre-wrap; margin: 0; user-select: text; }
 .row { display: flex; gap: 8px; align-items: center; }
 .row > label { flex: 1; }
 .spacer { flex: 1; }
@@ -36,18 +39,18 @@ fieldset { border: 1.5px dashed var(--line); border-radius: 6px; margin: 0 0 10p
 .segmented button { border: 0; background: none; border-radius: 6px 6px 0 0; padding: 3px 12px; }
 .segmented button.active { background: var(--accent-soft); font-weight: 600; }
 
-/* The desk and the book */
-.desk { position: relative; height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--grain), radial-gradient(ellipse at 50% 40%, #f3cfd9, var(--desk) 75%); }
-.error { position: absolute; top: 8px; z-index: 30; background: #fff; color: var(--danger); border: 1.5px solid var(--danger); padding: 4px 12px; border-radius: 4px; }
-.holder { position: relative; display: flex; flex: none; transition: translate .65s; }
+/* The book, floating on the desktop */
+.stage { position: absolute; top: 0; left: 0; transform-origin: top left; }
+.error { position: absolute; top: 2px; left: 40%; z-index: 30; margin: 0; background: #fff; color: var(--danger); border: 1.5px solid var(--danger); padding: 4px 12px; border-radius: 4px; }
+.holder { position: absolute; display: flex; transition: translate .65s; }
 /* A closed book only fills the right half, so it is moved to the middle. */
 .holder.closed { translate: -25% 0; }
 .book { position: relative; flex: none; perspective: 2400px; }
-.spread { position: relative; display: flex; width: 1080px; height: 740px; background: var(--grain), var(--paper); border-radius: 6px 14px 14px 6px; box-shadow: 0 0 0 7px #a8516e, 0 22px 45px #6b243d55; }
+.spread { position: relative; display: flex; width: 1080px; height: 740px; background: var(--grain), var(--paper); border-radius: 6px 14px 14px 6px; box-shadow: 0 0 0 7px var(--binding), 0 8px 18px #0005; }
 .spread.shut { background: none; box-shadow: none; }
 .spread:not(.shut)::after { content: ''; position: absolute; inset: 0 auto 0 510px; width: 60px; pointer-events: none;
   background:
-    repeating-linear-gradient(180deg, #a8516e 0 16px, transparent 16px 30px) center / 2px 100% no-repeat,
+    repeating-linear-gradient(180deg, var(--binding) 0 16px, transparent 16px 30px) center / 2px 100% no-repeat,
     linear-gradient(90deg, transparent, #7a2f4b14 35%, #7a2f4b33 50%, #7a2f4b14 65%, transparent); }
 .page { position: relative; width: 540px; height: 740px; padding: 22px 34px 30px; display: flex; flex-direction: column; min-width: 0; }
 .page-title { flex: none; height: 132px; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
@@ -57,7 +60,7 @@ fieldset { border: 1.5px dashed var(--line); border-radius: 6px; margin: 0 0 10p
 .page-number { position: absolute; bottom: 8px; font: 500 17px var(--hand); color: var(--muted); }
 .page.left .page-number { left: 34px; }
 .page.right .page-number { right: 34px; }
-.turn { position: absolute; bottom: 0; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0; z-index: 4; background: linear-gradient(45deg, #e9a9bb 50%, transparent 50%); }
+.turn { position: absolute; bottom: 0; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0; z-index: 4; background: linear-gradient(45deg, color-mix(in srgb, var(--accent) 45%, var(--paper)) 50%, transparent 50%); }
 .turn.next { right: 0; transform: scaleX(-1); }
 .turn.previous { left: 0; }
 .turn:hover { width: 42px; height: 42px; }
@@ -83,13 +86,11 @@ fieldset { border: 1.5px dashed var(--line); border-radius: 6px; margin: 0 0 10p
 .tabs-left .bookmarks { right: calc(100% + 6px); }
 .tabs-left.closed .bookmarks { right: auto; left: 372px; }
 .bookmarks ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
-.tab { --tab: #e58ba6; }
-.tint1 { --tab: #f2b3c4; } .tint2 { --tab: #d9849f; } .tint3 { --tab: #f6cbd6; }
-.tab-row { display: flex; align-items: center; background: var(--grain), var(--tab); width: 140px; min-height: 36px; box-shadow: 0 2px 4px #6b243d33; transition: width .2s; }
+.tab-row { display: flex; align-items: center; background: var(--grain), var(--tab); color: var(--tab-ink); width: 140px; min-height: 36px; box-shadow: 0 2px 4px #6b243d33; transition: width .2s; }
 .tabs-right .tab-row { border-radius: 0 9px 9px 0; }
 .tabs-left .tab-row { border-radius: 9px 0 0 9px; margin-left: auto; }
 .tab.active .tab-row { width: 168px; font-weight: 600; }
-.tab-main, .tab-rename { border: 0; background: none; }
+.tab-main, .tab-rename { border: 0; background: none; color: inherit; }
 .tab-rename { padding: 2px; }
 .tab-main { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; text-align: left; font: 700 18px var(--hand); padding-right: 2px; }
 .tab-main span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -99,8 +100,8 @@ fieldset { border: 1.5px dashed var(--line); border-radius: 6px; margin: 0 0 10p
 .sub-tabs button.active { background: var(--accent-soft); font-weight: 700; }
 
 /* Pop-ups */
-.modal { border: 0; border-radius: 6px 12px 8px 10px; background: var(--grain), var(--card); color: var(--ink); width: min(680px, 92vw); max-height: 90vh; padding: 20px 22px; box-shadow: 0 20px 60px #6b243d66; }
-.modal::backdrop { background: #4a2a3688; }
+.modal { border: 0; border-radius: 6px 12px 8px 10px; background: var(--grain), var(--card); color: var(--ink); width: min(680px, 92vw); max-height: 90vh; padding: 20px 22px; box-shadow: 0 8px 40px #0007; }
+.modal::backdrop { background: transparent; }
 .modal > header { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 10px; }
 .modal > header h2 { margin: 0; font-size: 30px; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; grid-column: 1 / -1; }
@@ -140,10 +141,10 @@ dd { margin: 0; }
 .frame { width: 157px; height: 172px; padding: 19px 6px; border: 0; border-radius: 0; background:
   repeating-linear-gradient(90deg, transparent 0 5px, var(--paper) 5px 14px, transparent 14px 22.4px) top 5px left / 100% 9px no-repeat,
   repeating-linear-gradient(90deg, transparent 0 5px, var(--paper) 5px 14px, transparent 14px 22.4px) bottom 5px left / 100% 9px no-repeat,
-  #3d222c; }
+  var(--film); }
 .frame:hover .cover { filter: brightness(1.12); }
-.bookcase { box-sizing: content-box; margin: 0 auto; border: 10px solid #b9788a; border-bottom-width: 16px; border-radius: 8px 8px 3px 3px; background: #7d4a5a; box-shadow: 0 8px 16px #6b243d44; }
-.shelf { position: relative; border-bottom: 9px solid #b9788a; box-sizing: content-box; box-shadow: inset 0 9px 12px #0004; }
+.bookcase { box-sizing: content-box; margin: 0 auto; border: 10px solid var(--bookcase); border-bottom-width: 16px; border-radius: 8px 8px 3px 3px; background: color-mix(in srgb, var(--bookcase), #000 35%); box-shadow: 0 8px 16px #0004; }
+.shelf { position: relative; border-bottom: 9px solid var(--bookcase); box-sizing: content-box; box-shadow: inset 0 9px 12px #0004; }
 .shelf:last-child { border-bottom: 0; }
 .book-spine { position: absolute; padding: 0; border: 1px solid #0005; border-radius: 2px; color: #fff8f4; overflow: hidden; }
 .book-spine span { display: block; writing-mode: vertical-rl; margin: auto; max-height: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; text-shadow: 0 1px 2px #0009; }
@@ -224,7 +225,7 @@ dd { margin: 0; }
 /* Cover */
 .cover-page { position: absolute; left: 540px; top: 0; width: 540px; height: 740px; border-radius: 8px 18px 18px 8px; overflow: hidden;
   background: linear-gradient(90deg, #0000002e 0 26px, #ffffff33 27px 30px, transparent 31px), var(--grain), var(--cover);
-  box-shadow: 0 22px 45px #6b243d66; }
+  box-shadow: 0 8px 18px #0005; }
 .cover-page::after { content: ''; position: absolute; inset: 14px 14px 14px 42px; border: 2px dashed #ffffffaa; border-radius: 10px; pointer-events: none; }
 .cover-area { position: absolute; inset: 0; }
 .decoration { position: absolute; display: flex; align-items: center; justify-content: center; touch-action: none; }
@@ -244,3 +245,28 @@ dd { margin: 0; }
 .selection { border-top: 2px dashed var(--line); margin-top: 6px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Window */
+.drag { position: absolute; z-index: 5; touch-action: none; cursor: grab; }
+.drag:active { cursor: grabbing; }
+.drag.top { top: -4px; left: 0; width: 1080px; height: 22px; }
+/* Only the top of the binding: lower down it would cover the slider and its entries. */
+.drag.binding { top: 0; left: 525px; width: 30px; height: 150px; }
+.holder.closed .drag.top { left: 540px; width: 540px; }
+.holder.closed .drag.binding { left: 540px; width: 30px; height: 740px; }
+.window-buttons { position: absolute; z-index: 20; top: 3px; left: 994px; display: flex; gap: 4px; }
+.window-buttons button { width: 22px; height: 18px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 4px; }
+.grip { position: absolute; z-index: 20; left: 1077px; top: 737px; width: 20px; height: 20px; cursor: nwse-resize; touch-action: none; border-right: 4px solid var(--binding); border-bottom: 4px solid var(--binding); border-radius: 0 0 8px 0; }
+/* A pop-up dims the book, not the desktop around it. */
+body:has(dialog[open]) .spread { filter: brightness(.72); }
+
+/* Choosing several periods, and colors */
+.multi { position: relative; align-self: stretch; }
+.multi summary { cursor: pointer; border: 1.5px solid var(--line); background: var(--card); border-radius: 4px; padding: 4px 9px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.multi > div { position: absolute; z-index: 6; top: calc(100% + 3px); left: 0; min-width: 260px; background: var(--card); border: 1.5px solid var(--line); border-radius: 6px; box-shadow: 0 8px 20px #0003; padding: 8px 12px; }
+.multi label { margin: 0; padding: 2px 0; color: var(--ink); }
+.colors { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+label.color { flex-direction: row; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--ink); }
+.task-chip { background: var(--card); color: var(--ink); border: 1.5px solid; text-shadow: none; }
+.task-chip.done { text-decoration: line-through; opacity: .6; }
+label.agenda-row { flex-direction: row; color: var(--ink); margin: 0; }

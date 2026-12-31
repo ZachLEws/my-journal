@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Item, ItemType, Status } from '../../shared/types'
-import { genresOf, NO_FILTER, yearOf, type Filter } from '../../shared/filter'
+import { doneYearOf, genresOf, NO_FILTER, yearOf, type Filter } from '../../shared/filter'
 import { sectionName } from '../features/registry'
 import { Page } from './book/Page'
 import { ItemForm } from './ItemForm'
@@ -101,6 +101,10 @@ export function CollectionSpread<P>({ type, section, spread, paginate, renderPag
             <select aria-label={t('filter.year')} value={filter.year} onChange={(e) => change({ year: e.target.value })}>
               <option value="">{t('filter.anyYear')}</option>
               {unique(all.map(yearOf)).reverse().map((y) => <option key={y}>{y}</option>)}
+            </select>
+            <select aria-label={t(`filter.doneYear.${type}`)} value={filter.doneYear} onChange={(e) => change({ doneYear: e.target.value })}>
+              <option value="">{t(`filter.anyDoneYear.${type}`)}</option>
+              {unique(all.map(doneYearOf)).reverse().map((y) => <option key={y} value={y}>{t(`status.${type}.done`)} {y}</option>)}
             </select>
             <select aria-label={t('filter.sort')} value={filter.sort} onChange={(e) => change({ sort: e.target.value as Filter['sort'] })}>
               {(['added', 'title', 'rating', 'year'] as const).map((s) => <option key={s} value={s}>{t(`filter.by_${s}`)}</option>)}

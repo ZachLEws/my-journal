@@ -1,12 +1,13 @@
 {
   "name": "my-journal",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A personal journal: cinema, library, music, cleaning, calendar and mood tracking.",
   "private": true,
   "author": "Zachary Lewis",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
+    "icon": "electron scripts/make-icon.cjs",
     "build": "electron-vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

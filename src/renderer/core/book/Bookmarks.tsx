@@ -1,7 +1,8 @@
-import { useState, type DragEvent } from 'react'
+import { useState, type CSSProperties, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Board } from '../../../shared/types'
 import { useStore } from '../store'
+import { tabShade, textOn } from '../../../shared/theme'
 import { Icon } from '../icons'
 import { BoardForm } from '../../features/mood/BoardForm'
 import { SECTIONS, sectionName, sectionOrder } from '../../features/registry'
@@ -36,8 +37,9 @@ export function Bookmarks({ current }: { current: string }) {
 
   const tab = (id: string, index: number, movable: boolean) => {
     const label = sectionName(id, journal.settings, t)
+    const color = journal.settings.tabColors[id] ?? tabShade(journal.settings.theme, index)
     return (
-      <li key={id} className={`tab tint${index % 4} ${current === id ? 'active' : ''}`}>
+      <li key={id} className={`tab ${current === id ? 'active' : ''}`} style={{ '--tab': color, '--tab-ink': textOn(color) } as CSSProperties}>
         {renaming === id ? (
           <input
             autoFocus

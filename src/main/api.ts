@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { Decoration, Item, JournalApi, JournalEvent, Language, Settings, Task } from '../shared/types'
 import { addDays } from '../shared/dates'
+import { DEFAULT_FURNITURE, DEFAULT_THEME } from '../shared/theme'
 import { all, run, save, transaction } from './db'
 import * as covers from './covers'
 import { details, search } from './search'
@@ -14,7 +15,7 @@ export interface Host {
   importBackup(): Promise<boolean>
 }
 
-const JSON_SETTINGS = ['order', 'names', 'views']
+const JSON_SETTINGS = ['order', 'names', 'views', 'cleaningPeriods', 'theme', 'furniture', 'tabColors', 'periodColors']
 
 export function createApi(db: DatabaseSync, host: Host): JournalApi {
   const remove = (table: string, id: number) => void run(db, `DELETE FROM ${table} WHERE id = ?`, id)
@@ -25,9 +26,12 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
       stored[key] = JSON_SETTINGS.includes(key) ? JSON.parse(value) : value
     }
     const language: Language = (stored.language ?? host.locale).startsWith('fr') ? 'fr' : 'en'
+    // Version 2 showed one period at a time.
+    const { cleaningPeriod: old, ...kept } = stored
     return {
       tmdbKey: '', bookmarkSide: 'right', order: [], names: {}, views: {},
-      cleaningPeriod: 'all', coverColor: '#e8a6ba', ...stored, language
+      cleaningPeriods: old && old !== 'all' ? [old] : [], coverColor: '#e8a6ba',
+      theme: DEFAULT_THEME, furniture: DEFAULT_FURNITURE, tabColors: {}, periodColors: {}, ...kept, language
     }
   }
 

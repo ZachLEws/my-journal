@@ -42,6 +42,13 @@ export function occursOn(task: Task, date: string): boolean {
   }
 }
 
+/** Tasks done every day are left off the calendar, where they would fill every date. */
+export const isDaily = (task: Task) =>
+  task.frequency === 'daily' || (task.frequency === 'custom' && task.unit === 'day' && task.interval <= 1)
+
+/** The cleaning tasks the calendar shows on a date. */
+export const tasksDue = (tasks: Task[], date: string) => tasks.filter((t) => !isDaily(t) && occursOn(t, date))
+
 const LIMIT = 3700 // about ten years
 
 export function lastOccurrence(task: Task, onOrBefore: string): string | null {

@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { addDays, addMonths, daysInMonth, iso, parts, today, weekday } from '../../../shared/dates'
 import { occurrences, type Occurrence } from '../../../shared/events'
+import { tasksDue } from '../../../shared/recurrence'
+import { PERIOD_COLORS } from '../../../shared/theme'
+import type { Task } from '../../../shared/types'
 import { Page } from '../../core/book/Page'
 import { Icon } from '../../core/icons'
 import { formatDate, monthName, weekdayName } from '../../core/i18n'
@@ -54,11 +57,22 @@ export function CalendarSpread() {
     )
   }
 
-  const chip = ({ event }: Occurrence) => (
-    <span key={event.id} className="chip" style={{ background: colorOf(journal.categories, event.categoryId) }}>
-      {event.time} {event.title}
-    </span>
-  )
+  const periodColor = (task: Task) => journal.settings.periodColors[task.frequency] ?? PERIOD_COLORS[task.frequency]
+  const done = new Set(journal.completions.map((c) => `${c.taskId} ${c.date}`))
+
+  /** Everything on a date: events first, then the cleaning tasks that fall due. */
+  const chips = (date: string) => [
+    ...onDay(date).map(({ event }) => (
+      <span key={event.id} className="chip" style={{ background: colorOf(journal.categories, event.categoryId) }}>
+        {event.time} {event.title}
+      </span>
+    )),
+    ...tasksDue(journal.tasks, date).map((task) => (
+      <span key={`task${task.id}`} className={`chip task-chip ${done.has(`${task.id} ${date}`) ? 'done' : ''}`} style={{ borderColor: periodColor(task) }}>
+        {task.name}
+      </span>
+    ))
+  ]
 
   const remove = (o: Occurrence) =>
     o.event.repeat ? setDeleting(o) : void act(api.deleteEvent(o.event.id))
@@ -76,7 +90,22 @@ export function CalendarSpread() {
           <button className="icon" onClick={() => remove(o)} aria-label={t('common.delete')}><Icon name="trash" size={16} /></button>
         </div>
       ))}
-      {!onDay(date).length && <p className="hint">{t('calendar.nothing')}</p>}
+      {tasksDue(journal.tasks, date).map((task) => (
+        <label key={`task${task.id}`} className="agenda-row check" style={{ borderColor: periodColor(task) }}>
+          <input
+            type="checkbox"
+            checked={done.has(`${task.id} ${date}`)}
+            // A task cannot be ticked before its day.
+            disabled={date > today()}
+            onChange={(e) => void act(api.setCompletion(task.id, date, e.target.checked))}
+          />
+          <div>
+            <strong>{task.name}</strong>
+            <small>{t('nav.cleaning')} · {t(`frequency.${task.frequency}`)}</small>
+          </div>
+        </label>
+      ))}
+      {!chips(date).length && <p className="hint">{t('calendar.nothing')}</p>}
       <button className="primary" onClick={() => setEditing(newEvent(date))}>+ {t('calendar.addEvent')}</button>
     </div>
   )
@@ -113,11 +142,11 @@ export function CalendarSpread() {
               {range(7).map((d) => <span key={d} className="weekday">{weekdayName(d, 'short')}</span>)}
               {range(cells).map((i) => {
                 const date = addDays(gridStart, i)
-                const list = onDay(date)
+                const list = chips(date)
                 return (
                   <button key={date} data-date={date} className={`day ${parts(date)[1] !== month ? 'faded' : ''}`} onClick={() => setDayOpen(date)}>
                     {number(date)}
-                    {list.slice(0, CHIPS).map(chip)}
+                    {list.slice(0, CHIPS)}
                     {list.length > CHIPS && <span className="more">{t('calendar.more', { count: list.length - CHIPS })}</span>}
                   </button>
                 )
@@ -133,7 +162,7 @@ export function CalendarSpread() {
                   <button key={date} data-date={date} className="week-day" onClick={() => setDayOpen(date)}>
                     <span className="weekday">{weekdayName(i, 'short')}</span>
                     {number(date)}
-                    <span className="chips">{onDay(date).map(chip)}</span>
+                    <span className="chips">{chips(date)}</span>
                   </button>
                 )
               })}

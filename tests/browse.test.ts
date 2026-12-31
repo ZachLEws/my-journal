@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyFilter, chunk, NO_FILTER } from '../src/shared/filter'
 import { upcoming } from '../src/shared/events'
+import { tasksDue } from '../src/shared/recurrence'
 import { cleaningPages, ROWS } from '../src/renderer/features/cleaning/pages'
 import { emptyItem } from '../src/renderer/core/items'
 import type { Item, JournalEvent, Task } from '../src/shared/types'
@@ -24,6 +25,9 @@ describe('search and filters', () => {
     expect(found({ stars: 5 })).toEqual(['Amélie'])
     expect(found({ year: '1979', status: 'done' })).toEqual(['Alien'])
     expect(found({ sort: 'title' })).toEqual(['Alien', 'Amélie'])
+    films[1].doneOn = '2027-03-02'
+    expect(found({ doneYear: '2027' })).toEqual(['Alien'])
+    expect(found({ doneYear: '2026' })).toEqual([])
   })
   it('cuts 200 movies into pages', () => {
     expect(chunk(Array(200).fill(0), 9)).toHaveLength(23)
@@ -43,9 +47,25 @@ describe('pages', () => {
 
   it('spreads cleaning tasks over pages without losing any', () => {
     const tasks = Array.from({ length: 30 }, (_, id) => ({ id, frequency: 'daily' }) as Task)
-    const pages = cleaningPages(tasks, 'all')
+    const pages = cleaningPages(tasks, [])
     expect(pages.flat().flatMap((b) => b.tasks)).toHaveLength(30)
     for (const page of pages) expect(page.reduce((n, b) => n + 1 + b.tasks.length, 0)).toBeLessThanOrEqual(ROWS)
-    expect(cleaningPages(tasks, 'weekly')).toEqual([[{ frequency: 'weekly', tasks: [] }]])
+    expect(cleaningPages(tasks, ['weekly'])).toEqual([[{ frequency: 'weekly', tasks: [] }]])
+    // Several periods, always in the usual order.
+    expect(cleaningPages([], ['monthly', 'weekly']).flat().map((b) => b.frequency)).toEqual(['weekly', 'monthly'])
+  })
+
+  it('puts every cleaning task except the daily ones on the calendar', () => {
+    const base = { interval: 1, unit: 'day' as const, weekday: 1, dayOfMonth: 4, months: [], startDate: '2027-01-01' }
+    const tasks: Task[] = [
+      { ...base, id: 1, name: 'daily', frequency: 'daily' },
+      { ...base, id: 2, name: 'every day', frequency: 'custom' },
+      { ...base, id: 3, name: 'every 3 days', frequency: 'custom', interval: 3 },
+      { ...base, id: 4, name: 'mondays', frequency: 'weekly' },
+      { ...base, id: 5, name: 'the 4th', frequency: 'monthly' }
+    ]
+    // 2027-01-04 is a Monday, three days after the start.
+    expect(tasksDue(tasks, '2027-01-04').map((t) => t.name)).toEqual(['every 3 days', 'mondays', 'the 4th'])
+    expect(tasksDue(tasks, '2027-01-02')).toEqual([])
   })
 })

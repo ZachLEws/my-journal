@@ -5,10 +5,10 @@ import { api, initialUi, StoreContext, type Store } from './core/store'
 import { Bookmarks } from './core/book/Bookmarks'
 import { turnSheet } from './core/book/flip'
 import { PAGE, PageNumber } from './core/book/Page'
+import { Frame, useClickThrough } from './core/frame'
 import { CoverPage } from './features/cover/CoverPage'
+import { CANVAS, MARGIN, TABS } from '../shared/canvas'
 import { bookOrder, SECTIONS } from './features/registry'
-
-const TABS = 176
 
 export function App({ initial }: { initial: Journal }) {
   const { t } = useTranslation()
@@ -18,7 +18,6 @@ export function App({ initial }: { initial: Journal }) {
   const [editingCover, setEditingCover] = useState(false)
   const [failed, setFailed] = useState(false)
   const [scale, setScale] = useState(1)
-  const stage = useRef<HTMLDivElement>(null)
   const book = useRef<HTMLDivElement>(null)
   const spreadRef = useRef<HTMLDivElement>(null)
   const turning = useRef<{ before: HTMLElement; forward: boolean } | null>(null)
@@ -67,14 +66,23 @@ export function App({ initial }: { initial: Journal }) {
     if (turn && book.current && spreadRef.current) turnSheet(book.current, turn.before, spreadRef.current, turn.forward)
   }, [nav])
 
+  // The window keeps the proportions of the book, which is scaled to fill it.
   useLayoutEffect(() => {
-    const element = stage.current!
-    const fit = () =>
-      setScale(Math.min(1.25, (element.clientWidth - TABS * 2) / (PAGE.width * 2), (element.clientHeight - 30) / PAGE.height))
-    const observer = new ResizeObserver(fit)
-    observer.observe(element)
-    return () => observer.disconnect()
+    const fit = () => setScale(Math.min(window.innerWidth / CANVAS.width, window.innerHeight / CANVAS.height))
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
   }, [])
+
+  useClickThrough()
+
+  // The colors chosen in Settings, used by the whole stylesheet.
+  const { theme, furniture } = journal.settings
+  useLayoutEffect(() => {
+    for (const [name, value] of Object.entries({ ...theme, ...furniture })) {
+      document.documentElement.style.setProperty(`--${name}`, value)
+    }
+  }, [theme, furniture])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -100,13 +108,13 @@ export function App({ initial }: { initial: Journal }) {
 
   return (
     <StoreContext.Provider value={store}>
-      <div className="desk" ref={stage}>
+      <div className="stage" style={{ width: CANVAS.width, height: CANVAS.height, transform: `scale(${scale})` }}>
         {failed && (
           <p className="error" role="alert">
             {t('common.error')} <button className="icon" onClick={() => setFailed(false)}>OK</button>
           </p>
         )}
-        <div className={`holder ${closed && !editingCover ? 'closed' : ''} tabs-${side}`} style={{ transform: `scale(${scale})` }}>
+        <div className={`holder ${closed && !editingCover ? 'closed' : ''} tabs-${side}`} style={{ left: MARGIN + (side === 'left' ? TABS : 0), top: MARGIN }}>
           <div className="book" ref={book} style={{ width: PAGE.width * 2, height: PAGE.height }}>
             <div className={`spread ${closed ? 'shut' : ''}`} ref={spreadRef} data-section={nav.section} data-spread={spread}>
               {closed ? (
@@ -127,6 +135,7 @@ export function App({ initial }: { initial: Journal }) {
             )}
           </div>
           <Bookmarks current={nav.section} />
+          <Frame />
         </div>
       </div>
     </StoreContext.Provider>

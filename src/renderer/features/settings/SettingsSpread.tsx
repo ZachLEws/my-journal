@@ -5,10 +5,11 @@ import { Page } from '../../core/book/Page'
 import { Modal } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
 import { sectionName } from '../registry'
+import { ColorSettings } from './ColorSettings'
 
-export function SettingsSpread() {
+export function SettingsSpread({ spread }: { spread: number }) {
   const { t, i18n } = useTranslation()
-  const { journal, set } = useStore()
+  const { journal, set, go } = useStore()
   const [key, setKey] = useState(journal.settings.tmdbKey)
   const [message, setMessage] = useState('')
   const [confirming, setConfirming] = useState(false)
@@ -17,6 +18,8 @@ export function SettingsSpread() {
     await set({ language })
     await i18n.changeLanguage(language)
   }
+
+  if (spread === 1) return <ColorSettings />
 
   return (
     <>
@@ -31,6 +34,8 @@ export function SettingsSpread() {
               </button>
             ))}
           </div>
+          <h2>{t('settings.colors')}</h2>
+          <button onClick={() => go('settings', 1)}>{t('settings.chooseColors')}</button>
           <h2>{t('settings.bookmarks')}</h2>
           <div className="segmented">
             {(['left', 'right'] as const).map((side) => (
