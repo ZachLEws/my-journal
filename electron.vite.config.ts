@@ -10,7 +10,7 @@ const csp: Plugin = {
     tag: 'meta',
     attrs: {
       'http-equiv': 'Content-Security-Policy',
-      content: "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: cover: https:"
+      content: "default-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: cover: https:"
     },
     injectTo: 'head-prepend'
   }]

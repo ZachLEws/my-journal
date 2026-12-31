@@ -7,9 +7,13 @@ export interface Item {
   type: ItemType
   title: string
   creator: string
-  cover: string // file name in the covers folder, an https URL before saving, or ''
+  cover: string // movies and songs: file name in the covers folder, an https URL before saving, or ''
+  color: string // books
   genre: string
-  date: string
+  date: string // release: 'YYYY-MM-DD', or a year for books
+  plannedOn: string
+  startedOn: string
+  doneOn: string
   description: string
   comments: string
   rating: number
@@ -28,22 +32,30 @@ export interface SearchResult {
 
 export interface Board { id: number; name: string; isCalendar: boolean }
 export interface LegendEntry { id: number; boardId: number; color: string; label: string }
-export interface Mark { date: string; legendId: number }
+export interface Mark { boardId: number; date: string; legendId: number }
 
-export interface Category { id: number; name: string; color: string }
+/** A subcategory has a parent and takes its color. */
+export interface Category { id: number; name: string; color: string; parentId: number | null }
+
+export type Repeat = '' | 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'yearly' | 'custom'
+export type Unit = 'day' | 'week' | 'month'
 export interface JournalEvent {
   id: number
   title: string
-  date: string
+  date: string // first occurrence
   time: string
   categoryId: number | null
   notes: string
+  repeat: Repeat
+  repeatInterval: number
+  repeatUnit: Unit
+  repeatUntil: string
 }
+export interface EventException { eventId: number; date: string }
 
 export type Frequency =
   | 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'bimonthly'
   | 'quarterly' | 'fourmonthly' | 'semiannual' | 'yearly' | 'custom'
-export type Unit = 'day' | 'week' | 'month'
 
 export interface Task {
   id: number
@@ -57,47 +69,79 @@ export interface Task {
   startDate: string
 }
 
-export interface BookPosition { id: number; x: number; y: number; angle: number }
-export interface ShelfLayout { shelf: number; signature: string; positions: BookPosition[] }
+/** Something stuck on the cover page. Positions are in page pixels. */
+export interface Decoration {
+  kind: 'text' | 'image' | 'sticker'
+  content: string // the text, the image file name or the sticker name
+  x: number
+  y: number
+  w: number
+  h: number
+  rotation: number // degrees
+  color: string
+  font: 'hand' | 'serif'
+  size: number
+}
 
-export interface Settings { language: Language; tmdbKey: string }
+export interface BookPosition { id: number; x: number; y: number; angle: number }
+
+export interface Settings {
+  language: Language
+  tmdbKey: string
+  bookmarkSide: 'left' | 'right'
+  order: string[] // section ids, in book order
+  names: Record<string, string> // renamed bookmarks
+  views: Record<string, 'pages' | 'slider'>
+  cleaningPeriod: Frequency | 'all'
+  coverColor: string
+}
+
+export interface Journal {
+  settings: Settings
+  items: Item[]
+  boards: Board[]
+  legend: LegendEntry[]
+  marks: Mark[]
+  categories: Category[]
+  events: JournalEvent[]
+  exceptions: EventException[]
+  tasks: Task[]
+  completions: { taskId: number; date: string }[]
+  decorations: Decoration[] // back to front
+}
 
 /** An id of 0 means "create". */
 export interface JournalApi {
-  getSettings(): Settings
+  load(): Journal
   setSettings(patch: Partial<Settings>): void
 
-  listItems(type: ItemType): Item[]
   saveItem(item: Item): Promise<number>
   deleteItem(id: number): void
   pickCover(): Promise<string>
   searchOnline(type: ItemType, query: string): Promise<SearchResult[]>
   searchDetails(type: ItemType, result: SearchResult): Promise<SearchResult>
 
-  listShelfLayouts(): ShelfLayout[]
-  saveShelfLayout(layout: ShelfLayout): void
-
-  listBoards(): Board[]
   saveBoard(board: Board): number
   deleteBoard(id: number): void
-  listLegend(boardId: number): LegendEntry[]
   saveLegendEntry(entry: LegendEntry): number
   deleteLegendEntry(id: number): void
-  listMarks(boardId: number, year: number): Mark[]
   setMark(boardId: number, date: string, legendId: number | null): void
 
-  listCategories(): Category[]
   saveCategory(category: Category): number
   deleteCategory(id: number): void
-  listEvents(): JournalEvent[]
   saveEvent(event: JournalEvent): number
+  /** Changes a whole series, moving its deleted dates by the same number of days. */
+  moveSeries(event: JournalEvent, days: number): void
+  /** Changes one date of a series: that date leaves the series and becomes its own event. */
+  detachOccurrence(seriesId: number, date: string, event: JournalEvent): number
+  skipOccurrence(seriesId: number, date: string): void
   deleteEvent(id: number): void
 
-  listTasks(): Task[]
   saveTask(task: Task): number
   deleteTask(id: number): void
-  listCompletions(): { taskId: number; date: string }[]
   setCompletion(taskId: number, date: string, done: boolean): void
+
+  saveDecorations(decorations: Decoration[]): void
 
   exportBackup(): Promise<boolean>
   importBackup(): Promise<boolean>
@@ -109,11 +153,10 @@ export type Client = {
 }
 
 export const API_METHODS = [
-  'getSettings', 'setSettings',
-  'listItems', 'saveItem', 'deleteItem', 'pickCover', 'searchOnline', 'searchDetails',
-  'listShelfLayouts', 'saveShelfLayout',
-  'listBoards', 'saveBoard', 'deleteBoard', 'listLegend', 'saveLegendEntry', 'deleteLegendEntry', 'listMarks', 'setMark',
-  'listCategories', 'saveCategory', 'deleteCategory', 'listEvents', 'saveEvent', 'deleteEvent',
-  'listTasks', 'saveTask', 'deleteTask', 'listCompletions', 'setCompletion',
+  'load', 'setSettings',
+  'saveItem', 'deleteItem', 'pickCover', 'searchOnline', 'searchDetails',
+  'saveBoard', 'deleteBoard', 'saveLegendEntry', 'deleteLegendEntry', 'setMark',
+  'saveCategory', 'deleteCategory', 'saveEvent', 'moveSeries', 'detachOccurrence', 'skipOccurrence', 'deleteEvent',
+  'saveTask', 'deleteTask', 'setCompletion', 'saveDecorations',
   'exportBackup', 'importBackup'
 ] as const satisfies readonly (keyof JournalApi)[]

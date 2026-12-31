@@ -1,21 +1,264 @@
 {
-  "nav": { "calendar": "Calendar", "mood": "Mood tracker", "cleaning": "Cleaning", "cinema": "Cinema", "library": "Library", "music": "Music", "settings": "Settings" },
-  "common": { "save": "Save", "cancel": "Cancel", "close": "Close", "edit": "Edit", "delete": "Delete", "previous": "Previous", "next": "Next", "empty": "Nothing here yet.", "error": "Something went wrong. Your last change may not have been saved.", "confirmTitle": "Please confirm", "confirmDelete": "Delete “{{name}}”? This cannot be undone." },
-  "add": { "movie": "Add a movie", "book": "Add a book", "song": "Add a song" },
-  "edit": { "movie": "Edit movie", "book": "Edit book", "song": "Edit song" },
+  "nav": {
+    "calendar": "Calendar",
+    "mood": "Mood tracker",
+    "cleaning": "Cleaning",
+    "cinema": "Cinema",
+    "library": "Library",
+    "music": "Music",
+    "settings": "Settings",
+    "cover": "Cover",
+    "index": "Index"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "edit": "Edit",
+    "delete": "Delete",
+    "previous": "Previous",
+    "next": "Next",
+    "empty": "Nothing here yet.",
+    "error": "Something went wrong. Your last change may not have been saved.",
+    "confirmTitle": "Please confirm",
+    "confirmDelete": "Delete “{{name}}”? This cannot be undone."
+  },
+  "add": {
+    "movie": "Add a movie",
+    "book": "Add a book",
+    "song": "Add a song"
+  },
+  "edit": {
+    "movie": "Edit movie",
+    "book": "Edit book",
+    "song": "Edit song"
+  },
   "status": {
     "all": "All",
-    "movie": { "want": "To watch", "progress": "Watching", "done": "Watched" },
-    "book": { "want": "To read", "progress": "Reading", "done": "Read" },
-    "song": { "want": "To listen", "progress": "Listening", "done": "Listened" }
+    "movie": {
+      "want": "To watch",
+      "progress": "Watching",
+      "done": "Watched"
+    },
+    "book": {
+      "want": "To read",
+      "progress": "Reading",
+      "done": "Read"
+    },
+    "song": {
+      "want": "To listen",
+      "progress": "Listening",
+      "done": "Listened"
+    }
   },
-  "fields": { "title": "Title", "creator_movie": "Director", "creator_book": "Author", "creator_song": "Artist", "genre": "Genre", "date": "Date", "status": "Status", "rating": "Rating", "description": "Description", "comments": "Comments", "cover": "Cover", "chooseCover": "Choose image…", "removeCover": "Remove image", "name": "Name", "color": "Color", "time": "Time", "category": "Category", "notes": "Notes" },
-  "search": { "placeholder": "Search online to fill the form", "button": "Search", "searching": "Searching…", "none": "No results.", "failed": "The search failed. Check your internet connection (and your TMDB key for movies).", "noKey": "Add your TMDB key in Settings to search for movies." },
-  "music": { "play": "Show details", "previous": "Previous song", "next": "Next song" },
-  "mood": { "newBoard": "New board", "editBoard": "Edit board", "legend": "Legend", "addColor": "Add a color", "meaning": "Meaning", "clear": "Clear this day", "noColors": "Add a color to the legend first.", "colorsCalendar": "Use this board to color the calendar" },
-  "calendar": { "year": "Year", "month": "Month", "week": "Week", "day": "Day", "today": "Today", "addEvent": "Add event", "editEvent": "Edit event", "noCategory": "No category", "newCategory": "New category", "editCategory": "Edit category", "reminders": "Reminders", "nothing": "Nothing planned.", "more": "+{{count}} more" },
-  "cleaning": { "addTask": "Add a task", "editTask": "Edit task", "frequency": "How often", "every": "Every", "unit": "Unit", "weekday": "Day of the week", "month": "Month", "firstMonth": "First month", "secondMonth": "Second month", "dayOfMonth": "Day of the month", "startDate": "Starting on", "overdue": "Overdue since {{date}}", "due": "Due today", "next": "Next: {{date}}" },
-  "frequency": { "daily": "Daily", "weekly": "Weekly", "biweekly": "Every 2 weeks", "monthly": "Monthly", "bimonthly": "Every 2 months", "quarterly": "Every 3 months (quarterly)", "fourmonthly": "Every 4 months", "semiannual": "Twice a year", "yearly": "Yearly", "custom": "Custom" },
-  "unit": { "day": "days", "week": "weeks", "month": "months" },
-  "settings": { "language": "Language", "tmdbKey": "Movie search key (TMDB)", "tmdbHelp": "Movie search needs a free key from The Movie Database. It stays on this computer and is not included in backups.", "backup": "Backup", "backupHelp": "Your journal is stored only on this computer. Export a backup regularly and keep it somewhere else.", "export": "Export backup", "import": "Import backup", "exported": "Backup saved.", "importWarning": "Importing replaces everything in your journal. A copy of the current data is kept in the app's data folder.", "chooseFile": "Choose a file and replace" }
+  "fields": {
+    "title": "Title",
+    "creator_movie": "Director",
+    "creator_book": "Author",
+    "creator_song": "Artist",
+    "genre": "Genre",
+    "date": "Date",
+    "status": "Status",
+    "rating": "Rating",
+    "description": "Description",
+    "comments": "Comments",
+    "cover": "Cover",
+    "chooseCover": "Choose image…",
+    "removeCover": "Remove image",
+    "name": "Name",
+    "color": "Color",
+    "time": "Time",
+    "category": "Category",
+    "notes": "Notes",
+    "releaseDate": "Release date",
+    "releaseYear": "Release year",
+    "otherColor": "Another color"
+  },
+  "search": {
+    "placeholder": "Search online to fill the form",
+    "button": "Search",
+    "searching": "Searching…",
+    "none": "No results.",
+    "failed": "The search failed. Check your internet connection (and your TMDB key for movies).",
+    "noKey": "Add your TMDB key in Settings to search for movies."
+  },
+  "music": {
+    "play": "Show details",
+    "previous": "Previous song",
+    "next": "Next song"
+  },
+  "mood": {
+    "newBoard": "New board",
+    "editBoard": "Edit board",
+    "legend": "Legend",
+    "addColor": "Add a color",
+    "meaning": "Meaning",
+    "clear": "Clear this day",
+    "noColors": "Add a color to the legend first.",
+    "colorsCalendar": "Use this board to color the calendar",
+    "noBoard": "No board yet."
+  },
+  "calendar": {
+    "year": "Year",
+    "month": "Month",
+    "week": "Week",
+    "day": "Day",
+    "today": "Today",
+    "addEvent": "Add event",
+    "editEvent": "Edit event",
+    "noCategory": "No category",
+    "newCategory": "New category",
+    "editCategory": "Edit category",
+    "reminders": "Reminders",
+    "nothing": "Nothing planned.",
+    "more": "+{{count}} more",
+    "categories": "Categories",
+    "parent": "Inside",
+    "noParent": "Nothing (main category)",
+    "newSub": "Add a subcategory to {{name}}"
+  },
+  "cleaning": {
+    "addTask": "Add a task",
+    "editTask": "Edit task",
+    "frequency": "How often",
+    "every": "Every",
+    "unit": "Unit",
+    "weekday": "Day of the week",
+    "month": "Month",
+    "firstMonth": "First month",
+    "secondMonth": "Second month",
+    "dayOfMonth": "Day of the month",
+    "startDate": "Starting on",
+    "overdue": "Overdue since {{date}}",
+    "due": "Due today",
+    "next": "Next: {{date}}",
+    "show": "Show",
+    "all": "Everything"
+  },
+  "frequency": {
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "biweekly": "Every 2 weeks",
+    "monthly": "Monthly",
+    "bimonthly": "Every 2 months",
+    "quarterly": "Every 3 months (quarterly)",
+    "fourmonthly": "Every 4 months",
+    "semiannual": "Twice a year",
+    "yearly": "Yearly",
+    "custom": "Custom"
+  },
+  "unit": {
+    "day": "days",
+    "week": "weeks",
+    "month": "months"
+  },
+  "settings": {
+    "language": "Language",
+    "tmdbKey": "Movie search key (TMDB)",
+    "tmdbHelp": "Movie search needs a free key from The Movie Database. It stays on this computer and is not included in backups.",
+    "backup": "Backup",
+    "backupHelp": "Your journal is stored only on this computer. Export a backup regularly and keep it somewhere else.",
+    "export": "Export backup",
+    "import": "Import backup",
+    "exported": "Backup saved.",
+    "importWarning": "Importing replaces everything in your journal. A copy of the current data is kept in the app's data folder.",
+    "chooseFile": "Choose a file and replace",
+    "bookmarks": "Bookmarks",
+    "side_left": "On the left",
+    "side_right": "On the right",
+    "bookmarkHelp": "Drag a bookmark to move its section. Open a section, then use the pencil on its bookmark to rename it."
+  },
+  "bookmarks": {
+    "label": "Bookmarks",
+    "name": "Bookmark name",
+    "rename": "Rename this bookmark"
+  },
+  "book": {
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "view": {
+    "pages": "Pages",
+    "slider": "Slider"
+  },
+  "filter": {
+    "search": "Search title, author, description, year…",
+    "count": "{{shown}} of {{total}}",
+    "anyStatus": "Any status",
+    "anyGenre": "Any genre",
+    "anyStars": "Any rating",
+    "year": "Year",
+    "anyYear": "Any year",
+    "sort": "Sort by",
+    "by_added": "Order added",
+    "by_title": "Title A–Z",
+    "by_rating": "Best rated",
+    "by_year": "Newest",
+    "clear": "Clear"
+  },
+  "statusDate": {
+    "movie": {
+      "want": "Will watch on",
+      "progress": "Started watching on",
+      "done": "Watched on"
+    },
+    "book": {
+      "want": "Will read on",
+      "progress": "Started reading on",
+      "done": "Read on"
+    },
+    "song": {
+      "want": "Will listen on",
+      "progress": "Started listening on",
+      "done": "Listened on"
+    }
+  },
+  "repeat": {
+    "label": "Repeats",
+    "never": "Does not repeat",
+    "until": "Until (optional)",
+    "scope": "Change the event of {{date}}",
+    "one": "Only this one",
+    "all": "The whole series",
+    "delete": "“{{name}}” repeats. What do you want to delete?"
+  },
+  "index": {
+    "soon": "Coming up",
+    "collections": "On the shelves",
+    "movies_one": "{{count}} movie",
+    "movies_other": "{{count}} movies",
+    "books_one": "{{count}} book",
+    "books_other": "{{count}} books",
+    "songs_one": "{{count}} song",
+    "songs_other": "{{count}} songs"
+  },
+  "cover": {
+    "decorate": "Decorate",
+    "done": "Done",
+    "add": "Stick something on",
+    "text": "Text",
+    "picture": "Picture",
+    "newText": "Write here",
+    "color": "Cover color",
+    "selected": "Selected",
+    "font": "Lettering",
+    "hand": "Handwritten",
+    "serif": "Printed",
+    "size": "Size",
+    "front": "To front",
+    "back": "To back",
+    "rotate": "Rotate",
+    "resize": "Resize"
+  },
+  "sticker": {
+    "heart": "Heart",
+    "flower": "Flower",
+    "star": "Star",
+    "bow": "Bow",
+    "moon": "Moon",
+    "cup": "Cup",
+    "leaf": "Leaf",
+    "tape": "Tape",
+    "stripes": "Striped tape"
+  }
 }

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { copyFile, readdir, unlink, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
+import type { DatabaseSync } from 'node:sqlite'
+import { all } from './db'
 
 export const COVER_NAME = /^[0-9a-f-]{36}\.(jpg|jpeg|png|webp|gif)$/
 const HOSTS = [/^image\.tmdb\.org$/, /^covers\.openlibrary\.org$/, /\.mzstatic\.com$/]
@@ -23,6 +25,13 @@ export async function download(dir: string, url: string) {
   await writeFile(join(dir, name), Buffer.from(await response.arrayBuffer()))
   return name
 }
+
+/** Pictures used by items and by the cover page. */
+export const usedImages = (db: DatabaseSync) =>
+  all<{ name: string }>(
+    db,
+    "SELECT cover AS name FROM items WHERE cover != '' UNION SELECT content FROM decorations WHERE kind = 'image'"
+  ).map((r) => r.name)
 
 /** Deletes covers that no item uses any more (replaced, deleted or never saved). */
 export async function removeUnused(dir: string, used: Set<string>) {

@@ -1,5 +1,17 @@
 import type { DatabaseSync } from 'node:sqlite'
 
+// Release dates used to be free text. Books keep the year; anything a date picker cannot show moves to the comments.
+export const FIX_DATES = `
+  UPDATE items SET comments = trim(comments || char(10) || date, char(10))
+  WHERE date != '' AND CASE WHEN type = 'book'
+    THEN date NOT GLOB '[0-9][0-9][0-9][0-9]'
+    ELSE date(date) IS NOT date END;
+  UPDATE items SET date = CASE
+    WHEN type = 'book' AND date GLOB '[0-9][0-9][0-9][0-9]*' THEN substr(date, 1, 4)
+    WHEN type != 'book' AND date(date) IS date THEN date
+    ELSE '' END;
+`
+
 // Never edit a released migration: add a new one at the end so existing data survives updates.
 export const MIGRATIONS = [
   `
@@ -65,12 +77,49 @@ export const MIGRATIONS = [
   INSERT INTO boards (id, name, is_calendar) VALUES (1, 'Mood / Humeur', 1);
   INSERT INTO legend (board_id, color, label) VALUES
     (1, '#5fb36a', '😄'), (1, '#a8cf5b', '🙂'), (1, '#f2c94c', '😐'), (1, '#f29a4a', '🙁'), (1, '#dd5c5c', '😢');
+  `,
+  `
+  ALTER TABLE items ADD COLUMN color TEXT NOT NULL DEFAULT '';
+  ALTER TABLE items ADD COLUMN planned_on TEXT NOT NULL DEFAULT '';
+  ALTER TABLE items ADD COLUMN started_on TEXT NOT NULL DEFAULT '';
+  ALTER TABLE items ADD COLUMN done_on TEXT NOT NULL DEFAULT '';
+  ${FIX_DATES}
+
+  ALTER TABLE categories ADD COLUMN parent_id INTEGER REFERENCES categories(id) ON DELETE CASCADE;
+
+  ALTER TABLE events ADD COLUMN repeat TEXT NOT NULL DEFAULT '';
+  ALTER TABLE events ADD COLUMN repeat_interval INTEGER NOT NULL DEFAULT 1;
+  ALTER TABLE events ADD COLUMN repeat_unit TEXT NOT NULL DEFAULT 'week';
+  ALTER TABLE events ADD COLUMN repeat_until TEXT NOT NULL DEFAULT '';
+  CREATE TABLE event_exceptions (
+    event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    PRIMARY KEY (event_id, date)
+  );
+
+  CREATE TABLE decorations (
+    id INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('text','image','sticker')),
+    content TEXT NOT NULL,
+    x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL,
+    rotation REAL NOT NULL DEFAULT 0,
+    color TEXT NOT NULL DEFAULT '#7a2f4b',
+    font TEXT NOT NULL DEFAULT 'hand',
+    size REAL NOT NULL DEFAULT 40
+  );
+  INSERT INTO decorations (kind, content, x, y, w, h, rotation, size) VALUES
+    ('text', 'My Journal', 90, 190, 360, 110, -3, 72),
+    ('sticker', 'tape', 190, 160, 160, 44, -6, 40),
+    ('sticker', 'flower', 340, 470, 110, 110, 12, 40),
+    ('sticker', 'heart', 110, 500, 80, 80, -14, 40);
   `
 ]
 
+export const version = (db: DatabaseSync) =>
+  (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
+
 export function migrate(db: DatabaseSync) {
-  const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number }
-  for (let v = user_version; v < MIGRATIONS.length; v++) {
+  for (let v = version(db); v < MIGRATIONS.length; v++) {
     db.exec('BEGIN')
     db.exec(MIGRATIONS[v])
     db.exec(`PRAGMA user_version = ${v + 1}`)

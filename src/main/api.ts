@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
-import type { Board, Item, JournalApi, JournalEvent, Language, Settings, Task } from '../shared/types'
+import type { Decoration, Item, JournalApi, JournalEvent, Language, Settings, Task } from '../shared/types'
+import { addDays } from '../shared/dates'
 import { all, run, save, transaction } from './db'
 import * as covers from './covers'
 import { details, search } from './search'
@@ -13,32 +14,75 @@ export interface Host {
   importBackup(): Promise<boolean>
 }
 
+const JSON_SETTINGS = ['order', 'names', 'views']
+
 export function createApi(db: DatabaseSync, host: Host): JournalApi {
   const remove = (table: string, id: number) => void run(db, `DELETE FROM ${table} WHERE id = ?`, id)
 
-  function getSettings(): Settings {
-    const stored = Object.fromEntries(
-      all<{ key: string; value: string }>(db, 'SELECT * FROM settings').map((r) => [r.key, r.value])
-    )
+  function settings(): Settings {
+    const stored: Record<string, any> = {}
+    for (const { key, value } of all<{ key: string; value: string }>(db, 'SELECT * FROM settings')) {
+      stored[key] = JSON_SETTINGS.includes(key) ? JSON.parse(value) : value
+    }
     const language: Language = (stored.language ?? host.locale).startsWith('fr') ? 'fr' : 'en'
-    return { language, tmdbKey: stored.tmdbKey ?? '' }
+    return {
+      tmdbKey: '', bookmarkSide: 'right', order: [], names: {}, views: {},
+      cleaningPeriod: 'all', coverColor: '#e8a6ba', ...stored, language
+    }
   }
 
+  const writeEvent = ({ id, ...e }: JournalEvent) =>
+    save(db, 'events', id, {
+      title: e.title, date: e.date, time: e.time, category_id: e.categoryId, notes: e.notes, repeat: e.repeat,
+      repeat_interval: e.repeatInterval, repeat_unit: e.repeatUnit, repeat_until: e.repeatUntil
+    })
+  const skip = (id: number, date: string) => void run(db, 'INSERT OR IGNORE INTO event_exceptions VALUES (?, ?)', id, date)
+
   return {
-    getSettings,
+    load: () => ({
+      settings: settings(),
+      items: all<Item>(
+        db,
+        `SELECT id, type, title, creator, cover, color, genre, date, planned_on AS plannedOn, started_on AS startedOn,
+         done_on AS doneOn, description, comments, rating, status FROM items ORDER BY id`
+      ),
+      boards: all<{ id: number; name: string; isCalendar: number }>(
+        db,
+        'SELECT id, name, is_calendar AS isCalendar FROM boards ORDER BY id'
+      ).map((b) => ({ ...b, isCalendar: Boolean(b.isCalendar) })),
+      legend: all(db, 'SELECT id, board_id AS boardId, color, label FROM legend ORDER BY id'),
+      marks: all(db, 'SELECT board_id AS boardId, date, legend_id AS legendId FROM marks'),
+      categories: all(db, 'SELECT id, name, color, parent_id AS parentId FROM categories ORDER BY name'),
+      events: all<JournalEvent>(
+        db,
+        `SELECT id, title, date, time, category_id AS categoryId, notes, repeat, repeat_interval AS repeatInterval,
+         repeat_unit AS repeatUnit, repeat_until AS repeatUntil FROM events ORDER BY date, time, id`
+      ),
+      exceptions: all(db, 'SELECT event_id AS eventId, date FROM event_exceptions'),
+      tasks: all<Omit<Task, 'months'> & { months: string }>(
+        db,
+        `SELECT id, name, frequency, interval, unit, weekday, day_of_month AS dayOfMonth, months,
+         start_date AS startDate FROM tasks ORDER BY name`
+      ).map((t) => ({ ...t, months: JSON.parse(t.months) })),
+      completions: all(db, 'SELECT task_id AS taskId, date FROM completions'),
+      decorations: all<Decoration>(db, 'SELECT kind, content, x, y, w, h, rotation, color, font, size FROM decorations ORDER BY id')
+    }),
+
     setSettings(patch) {
       for (const [key, value] of Object.entries(patch)) {
-        run(db, 'INSERT OR REPLACE INTO settings VALUES (?, ?)', key, String(value))
+        const text = JSON_SETTINGS.includes(key) ? JSON.stringify(value) : String(value)
+        run(db, 'INSERT OR REPLACE INTO settings VALUES (?, ?)', key, text)
       }
     },
 
-    listItems: (type) => all<Item>(db, 'SELECT * FROM items WHERE type = ? ORDER BY id', type),
     async saveItem({ id, ...item }) {
-      let cover = item.cover
+      // Books are shown with a color, so their pictures are not downloaded.
+      let cover = item.type === 'book' && item.cover.startsWith('https:') ? '' : item.cover
       // A failed download must not lose what was typed: save without a cover instead.
       if (cover.startsWith('https:')) cover = await covers.download(host.coverDir, cover).catch(() => '')
       return save(db, 'items', id, {
-        type: item.type, title: item.title, creator: item.creator, cover, genre: item.genre, date: item.date,
+        type: item.type, title: item.title, creator: item.creator, cover, color: item.color, genre: item.genre,
+        date: item.date, planned_on: item.plannedOn, started_on: item.startedOn, done_on: item.doneOn,
         description: item.description, comments: item.comments, rating: item.rating, status: item.status
       })
     },
@@ -48,24 +92,11 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
       return file ? covers.importFile(host.coverDir, file) : ''
     },
     searchOnline: (type, query) => {
-      const { language, tmdbKey } = getSettings()
+      const { language, tmdbKey } = settings()
       return search(type, query, language, tmdbKey)
     },
     searchDetails: details,
 
-    listShelfLayouts: () =>
-      all<{ shelf: number; signature: string; positions: string }>(db, 'SELECT * FROM shelf_layouts').map((r) => ({
-        ...r,
-        positions: JSON.parse(r.positions)
-      })),
-    saveShelfLayout: ({ shelf, signature, positions }) =>
-      void run(db, 'INSERT OR REPLACE INTO shelf_layouts VALUES (?, ?, ?)', shelf, signature, JSON.stringify(positions)),
-
-    listBoards: () =>
-      all<Board>(db, 'SELECT id, name, is_calendar AS isCalendar FROM boards ORDER BY id').map((b) => ({
-        ...b,
-        isCalendar: Boolean(b.isCalendar)
-      })),
     saveBoard({ id, name, isCalendar }) {
       let saved = id
       transaction(db, () => {
@@ -75,45 +106,66 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
       return saved
     },
     deleteBoard: (id) => remove('boards', id),
-    listLegend: (boardId) =>
-      all(db, 'SELECT id, board_id AS boardId, color, label FROM legend WHERE board_id = ? ORDER BY id', boardId),
     saveLegendEntry: ({ id, boardId, color, label }) => save(db, 'legend', id, { board_id: boardId, color, label }),
     deleteLegendEntry: (id) => remove('legend', id),
-    listMarks: (boardId, year) =>
-      all(db, 'SELECT date, legend_id AS legendId FROM marks WHERE board_id = ? AND date LIKE ?', boardId, `${year}-%`),
     setMark(boardId, date, legendId) {
       if (legendId === null) run(db, 'DELETE FROM marks WHERE board_id = ? AND date = ?', boardId, date)
       else run(db, 'INSERT OR REPLACE INTO marks VALUES (?, ?, ?)', boardId, date, legendId)
     },
 
-    listCategories: () => all(db, 'SELECT * FROM categories ORDER BY name'),
-    saveCategory: ({ id, name, color }) => save(db, 'categories', id, { name, color }),
-    deleteCategory: (id) => remove('categories', id),
-    listEvents: () =>
-      all<JournalEvent>(
-        db,
-        'SELECT id, title, date, time, category_id AS categoryId, notes FROM events ORDER BY date, time, id'
-      ),
-    saveEvent: ({ id, title, date, time, categoryId, notes }) =>
-      save(db, 'events', id, { title, date, time, category_id: categoryId, notes }),
+    saveCategory: ({ id, name, color, parentId }) => save(db, 'categories', id, { name, color, parent_id: parentId }),
+    deleteCategory(id) {
+      transaction(db, () => {
+        // Events of a subcategory move up; subcategories of a category go with it.
+        run(
+          db,
+          `UPDATE events SET category_id = (SELECT parent_id FROM categories WHERE id = ?)
+           WHERE category_id = ? AND (SELECT parent_id FROM categories WHERE id = ?) IS NOT NULL`,
+          id, id, id
+        )
+        remove('categories', id)
+      })
+    },
+    saveEvent: writeEvent,
+    moveSeries(event, days) {
+      transaction(db, () => {
+        writeEvent(event)
+        if (!days) return
+        const dates = all<{ date: string }>(db, 'SELECT date FROM event_exceptions WHERE event_id = ?', event.id)
+        run(db, 'DELETE FROM event_exceptions WHERE event_id = ?', event.id)
+        for (const { date } of dates) skip(event.id, addDays(date, days))
+      })
+    },
+    detachOccurrence(seriesId, date, event) {
+      let id = 0
+      transaction(db, () => {
+        skip(seriesId, date)
+        id = writeEvent({ ...event, id: 0, repeat: '', repeatUntil: '' })
+      })
+      return id
+    },
+    skipOccurrence: skip,
     deleteEvent: (id) => remove('events', id),
 
-    listTasks: () =>
-      all<Omit<Task, 'months'> & { months: string }>(
-        db,
-        `SELECT id, name, frequency, interval, unit, weekday, day_of_month AS dayOfMonth, months,
-         start_date AS startDate FROM tasks ORDER BY name`
-      ).map((t) => ({ ...t, months: JSON.parse(t.months) })),
     saveTask: (t) =>
       save(db, 'tasks', t.id, {
         name: t.name, frequency: t.frequency, interval: t.interval, unit: t.unit, weekday: t.weekday,
         day_of_month: t.dayOfMonth, months: JSON.stringify(t.months), start_date: t.startDate
       }),
     deleteTask: (id) => remove('tasks', id),
-    listCompletions: () => all(db, 'SELECT task_id AS taskId, date FROM completions'),
     setCompletion(taskId, date, done) {
       if (done) run(db, 'INSERT OR IGNORE INTO completions VALUES (?, ?)', taskId, date)
       else run(db, 'DELETE FROM completions WHERE task_id = ? AND date = ?', taskId, date)
+    },
+
+    // The list is replaced as a whole; its order is the stacking order.
+    saveDecorations(list) {
+      transaction(db, () => {
+        run(db, 'DELETE FROM decorations')
+        for (const { kind, content, x, y, w, h, rotation, color, font, size } of list) {
+          save(db, 'decorations', 0, { kind, content, x, y, w, h, rotation, color, font, size })
+        }
+      })
     },
 
     exportBackup: host.exportBackup,

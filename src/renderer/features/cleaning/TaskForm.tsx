@@ -3,16 +3,17 @@ import { useTranslation } from 'react-i18next'
 import type { Frequency, Task, Unit } from '../../../shared/types'
 import { FREQUENCIES } from '../../../shared/recurrence'
 import { parts } from '../../../shared/dates'
-import { api } from '../../core/api'
 import { monthName, weekdayName } from '../../core/i18n'
 import { Modal } from '../../core/Modal'
+import { api, useStore } from '../../core/store'
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i)
 /** How many different starting months make sense: every 3 months can start in January, February or March. */
 const CYCLE: Partial<Record<Frequency, number>> = { bimonthly: 2, quarterly: 3, fourmonthly: 4 }
 
-export function TaskForm({ initial, onClose, onSaved }: { initial: Task; onClose: () => void; onSaved: () => void }) {
+export function TaskForm({ initial, onClose }: { initial: Task; onClose: () => void }) {
   const { t } = useTranslation()
+  const { act } = useStore()
   const [task, setTask] = useState(initial)
   const set = (patch: Partial<Task>) => setTask({ ...task, ...patch })
   const { frequency, unit } = task
@@ -48,7 +49,7 @@ export function TaskForm({ initial, onClose, onSaved }: { initial: Task; onClose
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (task.name.trim()) void api.saveTask({ ...task, name: task.name.trim() }).then(onSaved)
+          if (task.name.trim()) void act(api.saveTask({ ...task, name: task.name.trim() })).then(onClose)
         }}
       >
         <label>

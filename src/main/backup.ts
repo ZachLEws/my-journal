@@ -2,11 +2,14 @@ import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { all, run, transaction } from './db'
-import { COVER_NAME } from './covers'
-import { MIGRATIONS } from './migrations'
+import { COVER_NAME, usedImages } from './covers'
+import { FIX_DATES, MIGRATIONS } from './migrations'
 
 // Parents come before children so foreign keys hold while restoring.
-const TABLES = ['settings', 'items', 'shelf_layouts', 'boards', 'legend', 'marks', 'categories', 'events', 'tasks', 'completions']
+const TABLES = [
+  'settings', 'items', 'boards', 'legend', 'marks', 'categories', 'events', 'event_exceptions', 'tasks', 'completions',
+  'decorations'
+]
 const SECRET = 'tmdbKey'
 
 interface Backup {
@@ -18,9 +21,12 @@ interface Backup {
 
 export async function writeBackup(db: DatabaseSync, coverDir: string, file: string) {
   const backup: Backup = { app: 'my-journal', version: MIGRATIONS.length, tables: {}, covers: {} }
-  for (const table of TABLES) backup.tables[table] = all(db, `SELECT * FROM ${table}`)
+  for (const table of TABLES) {
+    const order = table === 'categories' ? ' ORDER BY parent_id IS NOT NULL' : ''
+    backup.tables[table] = all(db, `SELECT * FROM ${table}${order}`)
+  }
   backup.tables.settings = backup.tables.settings.filter((row) => row.key !== SECRET)
-  for (const { cover } of all<{ cover: string }>(db, "SELECT cover FROM items WHERE cover != ''")) {
+  for (const cover of usedImages(db)) {
     backup.covers[cover] = await readFile(join(coverDir, cover), 'base64').catch(() => '')
   }
   await writeFile(file, JSON.stringify(backup))
@@ -45,6 +51,7 @@ export async function readBackup(db: DatabaseSync, coverDir: string, file: strin
         run(db, `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${marks})`, ...columns.map((c) => row[c]))
       }
     }
+    if (backup.version < 2) db.exec(FIX_DATES)
     for (const s of secrets) run(db, 'INSERT OR REPLACE INTO settings VALUES (?, ?)', s.key, s.value)
   })
 }

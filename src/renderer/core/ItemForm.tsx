@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Item, SearchResult, Status } from '../../shared/types'
-import { api } from './api'
+import { api } from './store'
 import { Cover } from './Cover'
-import { coverUrl } from './items'
+import { BOOK_COLORS, bookColor, coverUrl, STATUS_DATE } from './items'
 import { Modal } from './Modal'
 import { Stars } from './Stars'
 
@@ -45,7 +45,7 @@ export function ItemForm({ initial, onClose, onSaved }: { initial: Item; onClose
     onSaved()
   }
 
-  const text = (key: 'title' | 'creator' | 'genre' | 'date', label: string) => (
+  const text = (key: 'title' | 'creator' | 'genre', label: string) => (
     <label>
       {label}
       <input value={item[key]} onChange={(e) => set({ [key]: e.target.value })} required={key === 'title'} />
@@ -69,7 +69,7 @@ export function ItemForm({ initial, onClose, onSaved }: { initial: Item; onClose
           {results.map((r, i) => (
             <li key={i}>
               <button type="button" onClick={() => void pick(r)}>
-                {r.cover ? <img src={coverUrl(r.cover)} alt="" /> : <span />}
+                {r.cover && item.type !== 'book' ? <img src={coverUrl(r.cover)} alt="" /> : <span />}
                 <span><strong>{r.title}</strong><br />{[r.creator, r.date.slice(0, 4)].filter(Boolean).join(' · ')}</span>
               </button>
             </li>
@@ -78,18 +78,45 @@ export function ItemForm({ initial, onClose, onSaved }: { initial: Item; onClose
       )}
 
       <form onSubmit={submit}>
-        <div className="form-cover">
-          <Cover cover={item.cover} title={item.title || t('fields.cover')} />
-          <button type="button" onClick={() => void api.pickCover().then((cover) => cover && set({ cover }))}>
-            {t('fields.chooseCover')}
-          </button>
-          {item.cover && <button type="button" onClick={() => set({ cover: '' })}>{t('fields.removeCover')}</button>}
-        </div>
+        {item.type === 'book' ? (
+          <fieldset className="form-cover">
+            <legend>{t('fields.color')}</legend>
+            <span className="book-preview" style={{ backgroundColor: bookColor(item) }}><span>{item.title}</span></span>
+            <div className="swatches">
+              {BOOK_COLORS.map((color) => (
+                <button
+                  type="button"
+                  key={color}
+                  className={`swatch ${item.color === color ? 'chosen' : ''}`}
+                  style={{ background: color }}
+                  aria-label={color}
+                  onClick={() => set({ color })}
+                />
+              ))}
+              <input type="color" aria-label={t('fields.otherColor')} value={bookColor(item)} onChange={(e) => set({ color: e.target.value })} />
+            </div>
+          </fieldset>
+        ) : (
+          <div className="form-cover">
+            <Cover cover={item.cover} title={item.title || t('fields.cover')} />
+            <button type="button" onClick={() => void api.pickCover().then((cover) => cover && set({ cover }))}>
+              {t('fields.chooseCover')}
+            </button>
+            {item.cover && <button type="button" onClick={() => set({ cover: '' })}>{t('fields.removeCover')}</button>}
+          </div>
+        )}
         <div className="fields">
           {text('title', t('fields.title'))}
           {text('creator', t(`fields.creator_${item.type}`))}
           {text('genre', t('fields.genre'))}
-          {text('date', t('fields.date'))}
+          <label>
+            {t(item.type === 'book' ? 'fields.releaseYear' : 'fields.releaseDate')}
+            {item.type === 'book' ? (
+              <input type="number" min={1} max={2200} value={item.date} onChange={(e) => set({ date: e.target.value })} />
+            ) : (
+              <input type="date" value={item.date} onChange={(e) => set({ date: e.target.value })} />
+            )}
+          </label>
           <label>
             {t('fields.status')}
             <select value={item.status} onChange={(e) => set({ status: e.target.value as Status })}>
@@ -97,6 +124,10 @@ export function ItemForm({ initial, onClose, onSaved }: { initial: Item; onClose
                 <option key={s} value={s}>{t(`status.${item.type}.${s}`)}</option>
               ))}
             </select>
+          </label>
+          <label>
+            {t(`statusDate.${item.type}.${item.status}`)}
+            <input type="date" value={item[STATUS_DATE[item.status]]} onChange={(e) => set({ [STATUS_DATE[item.status]]: e.target.value })} />
           </label>
           <label>
             {t('fields.rating')}

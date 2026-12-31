@@ -1,26 +1,28 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Language } from '../../../shared/types'
-import { api } from '../../core/api'
+import { Page } from '../../core/book/Page'
 import { Modal } from '../../core/Modal'
+import { api, useStore } from '../../core/store'
+import { sectionName } from '../registry'
 
-export function SettingsPage() {
+export function SettingsSpread() {
   const { t, i18n } = useTranslation()
-  const [key, setKey] = useState('')
+  const { journal, set } = useStore()
+  const [key, setKey] = useState(journal.settings.tmdbKey)
   const [message, setMessage] = useState('')
   const [confirming, setConfirming] = useState(false)
-  useEffect(() => void api.getSettings().then((s) => setKey(s.tmdbKey)), [])
 
   const setLanguage = async (language: Language) => {
-    await api.setSettings({ language })
+    await set({ language })
     await i18n.changeLanguage(language)
   }
 
   return (
     <>
-      <header className="page-header"><h1>{t('nav.settings')}</h1></header>
-      <div className="settings">
-        <section className="panel">
+      <Page side="left">
+        <header className="page-title"><h1>{sectionName('settings', journal.settings, t)}</h1></header>
+        <div className="page-body">
           <h2>{t('settings.language')}</h2>
           <div className="segmented">
             {(['en', 'fr'] as const).map((l) => (
@@ -29,25 +31,32 @@ export function SettingsPage() {
               </button>
             ))}
           </div>
-        </section>
-        <section className="panel">
+          <h2>{t('settings.bookmarks')}</h2>
+          <div className="segmented">
+            {(['left', 'right'] as const).map((side) => (
+              <button key={side} className={journal.settings.bookmarkSide === side ? 'active' : ''} onClick={() => void set({ bookmarkSide: side })}>
+                {t(`settings.side_${side}`)}
+              </button>
+            ))}
+          </div>
+          <p className="hint">{t('settings.bookmarkHelp')}</p>
           <h2>{t('settings.tmdbKey')}</h2>
           <p className="hint">{t('settings.tmdbHelp')}</p>
           <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noreferrer">themoviedb.org</a>
-          <input type="password" value={key} onChange={(e) => setKey(e.target.value)} onBlur={() => void api.setSettings({ tmdbKey: key.trim() })} />
-        </section>
-        <section className="panel">
-          <h2>{t('settings.backup')}</h2>
-          <p className="hint">{t('settings.backupHelp')}</p>
+          <input type="password" aria-label={t('settings.tmdbKey')} value={key} onChange={(e) => setKey(e.target.value)} onBlur={() => void set({ tmdbKey: key.trim() })} />
+        </div>
+      </Page>
+      <Page side="right">
+        <header className="page-title"><h1>{t('settings.backup')}</h1></header>
+        <div className="page-body">
+          <p>{t('settings.backupHelp')}</p>
           <div className="row">
-            <button onClick={() => void api.exportBackup().then((ok) => ok && setMessage(t('settings.exported')))}>
-              {t('settings.export')}
-            </button>
+            <button onClick={() => void api.exportBackup().then((ok) => ok && setMessage(t('settings.exported')))}>{t('settings.export')}</button>
             <button onClick={() => setConfirming(true)}>{t('settings.import')}</button>
           </div>
           {message && <p>{message}</p>}
-        </section>
-      </div>
+        </div>
+      </Page>
       {confirming && (
         <Modal title={t('settings.import')} onClose={() => setConfirming(false)}>
           <p>{t('settings.importWarning')}</p>

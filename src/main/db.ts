@@ -1,9 +1,16 @@
+import { existsSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
-import { migrate } from './migrations'
+import { migrate, MIGRATIONS, version } from './migrations'
 
 export function openDatabase(file: string) {
   const db = new DatabaseSync(file)
   db.exec('PRAGMA foreign_keys = ON')
+  const from = version(db)
+  // Keep a copy of an existing journal before changing its structure.
+  if (from > 0 && from < MIGRATIONS.length) {
+    const copy = `${file}.v${from}.bak`
+    if (!existsSync(copy)) run(db, 'VACUUM INTO ?', copy)
+  }
   migrate(db)
   return db
 }

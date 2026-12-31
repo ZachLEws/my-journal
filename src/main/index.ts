@@ -5,8 +5,8 @@ import { pathToFileURL } from 'node:url'
 import { API_METHODS } from '../shared/types'
 import { createApi } from './api'
 import { readBackup, writeBackup } from './backup'
-import { COVER_NAME, removeUnused } from './covers'
-import { all, openDatabase } from './db'
+import { COVER_NAME, removeUnused, usedImages } from './covers'
+import { openDatabase } from './db'
 
 // Lets tests run against a throwaway folder instead of the real journal.
 if (process.env.JOURNAL_DATA_DIR) app.setPath('userData', process.env.JOURNAL_DATA_DIR)
@@ -17,8 +17,8 @@ let window: BrowserWindow | null = null
 
 function createWindow() {
   window = new BrowserWindow({
-    width: 1280,
-    height: 820,
+    width: 1360,
+    height: 880,
     minWidth: 1040,
     minHeight: 640,
     title: 'My Journal',
@@ -39,8 +39,7 @@ function start() {
   const coverDir = join(data, 'covers')
   mkdirSync(coverDir, { recursive: true })
   const db = openDatabase(join(data, 'journal.db'))
-  const used = all<{ cover: string }>(db, 'SELECT cover FROM items').map((r) => r.cover)
-  void removeUnused(coverDir, new Set(used))
+  void removeUnused(coverDir, new Set(usedImages(db)))
 
   protocol.handle('cover', (request) => {
     const name = new URL(request.url).pathname.slice(1)

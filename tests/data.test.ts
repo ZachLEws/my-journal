@@ -1,10 +1,14 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createApi } from '../src/main/api'
 import { readBackup, writeBackup } from '../src/main/backup'
 import { openDatabase } from '../src/main/db'
+import { MIGRATIONS } from '../src/main/migrations'
+import { occurrences } from '../src/shared/events'
+import type { JournalEvent } from '../src/shared/types'
 import { emptyItem } from '../src/renderer/core/items'
 
 let dir: string
@@ -25,48 +29,115 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
+const event = (patch: Partial<JournalEvent>): JournalEvent => ({
+  id: 0, title: 'x', date: '2027-02-20', time: '', categoryId: null, notes: '',
+  repeat: '', repeatInterval: 1, repeatUnit: 'week', repeatUntil: '', ...patch
+})
+const titles = (type: string) => api().load().items.filter((i) => i.type === type).map((i) => i.title)
+
 describe('data', () => {
   it('migrates once and keeps data when reopened', async () => {
-    await api().saveItem({ ...emptyItem('movie'), title: 'Film' })
+    await api().saveItem({ ...emptyItem('movie'), title: 'Film', plannedOn: '2027-03-01' })
     db.close()
     db = openDatabase(join(dir, 'journal.db'))
-    expect(api().listItems('movie')).toHaveLength(1)
-    expect(api().listBoards()).toHaveLength(1)
+    expect(api().load().items[0].plannedOn).toBe('2027-03-01')
+    expect(api().load().boards).toHaveLength(1)
+    expect(existsSync(join(dir, 'journal.db.v1.bak'))).toBe(false)
+  })
+
+  it('upgrades a version 1 journal without losing anything, and keeps a copy of it', () => {
+    const file = join(dir, 'old.db')
+    const old = new DatabaseSync(file)
+    old.exec(MIGRATIONS[0])
+    old.exec(`PRAGMA user_version = 1;
+      INSERT INTO items (type, title, date, comments) VALUES
+        ('movie', 'Dated', '1999-03-31', ''), ('movie', 'Vague', 'spring 99', 'liked it'), ('movie', 'Impossible', '2027-02-30', ''),
+        ('book', 'Year', '1965', ''), ('book', 'Full', '1965-08-01', '');
+      INSERT INTO categories (name, color) VALUES ('Exams', '#000000');
+      INSERT INTO events (title, date, category_id) VALUES ('Science', '2027-02-20', 1);`)
+    old.close()
+
+    db.close()
+    db = openDatabase(file)
+    const { items, events, categories } = api().load()
+    expect(items.map((i) => [i.title, i.date, i.comments])).toEqual([
+      ['Dated', '1999-03-31', ''],
+      ['Vague', '', 'liked it\nspring 99'],
+      ['Impossible', '', '2027-02-30'],
+      ['Year', '1965', ''],
+      ['Full', '1965', '1965-08-01']
+    ])
+    expect(events[0]).toMatchObject({ title: 'Science', categoryId: 1, repeat: '' })
+    expect(categories[0].parentId).toBeNull()
+    expect(existsSync(`${file}.v1.bak`)).toBe(true)
   })
 
   it('takes the language from the computer until one is chosen', () => {
-    expect(api().getSettings().language).toBe('fr')
-    api().setSettings({ language: 'en' })
-    expect(api().getSettings().language).toBe('en')
+    expect(api().load().settings.language).toBe('fr')
+    api().setSettings({ language: 'en', order: ['music', 'cinema'], names: { music: 'Songs' } })
+    expect(api().load().settings).toMatchObject({ language: 'en', order: ['music', 'cinema'], names: { music: 'Songs' } })
   })
 
   it('keeps only one calendar board', () => {
     api().saveBoard({ id: 0, name: 'Sleep', isCalendar: true })
-    expect(api().listBoards().filter((b) => b.isCalendar).map((b) => b.name)).toEqual(['Sleep'])
+    expect(api().load().boards.filter((b) => b.isCalendar).map((b) => b.name)).toEqual(['Sleep'])
   })
 
-  it('cleans up after deletions', () => {
-    const categoryId = api().saveCategory({ id: 0, name: 'Exams', color: '#000000' })
-    api().saveEvent({ id: 0, title: 'Science', date: '2027-02-20', time: '', categoryId, notes: '' })
-    api().deleteCategory(categoryId)
-    expect(api().listEvents()[0].categoryId).toBeNull()
+  it('moves events up when a subcategory is deleted, and uncategorizes them with the category', () => {
+    const school = api().saveCategory({ id: 0, name: 'School', color: '#000000', parentId: null })
+    const exams = api().saveCategory({ id: 0, name: 'Exams', color: '#000000', parentId: school })
+    api().saveEvent(event({ categoryId: exams }))
+    api().deleteCategory(exams)
+    expect(api().load().events[0].categoryId).toBe(school)
 
-    const [legend] = api().listLegend(1)
+    api().saveCategory({ id: 0, name: 'Labs', color: '#000000', parentId: school })
+    api().deleteCategory(school)
+    expect(api().load().categories).toEqual([])
+    expect(api().load().events[0].categoryId).toBeNull()
+  })
+
+  it('changes or deletes one date of a series, or moves all of it', () => {
+    const id = api().saveEvent(event({ title: 'Class', date: '2027-01-04', repeat: 'weekly' }))
+    const dates = () => {
+      const { events, exceptions } = api().load()
+      return occurrences(events, exceptions, '2027-01-01', '2027-01-31').map((o) => `${o.date} ${o.event.title}`)
+    }
+    api().skipOccurrence(id, '2027-01-11')
+    api().detachOccurrence(id, '2027-01-18', event({ title: 'Moved', date: '2027-01-19' }))
+    expect(dates()).toEqual(['2027-01-04 Class', '2027-01-19 Moved', '2027-01-25 Class'])
+
+    const series = api().load().events.find((e) => e.id === id)!
+    api().moveSeries({ ...series, date: '2027-01-05' }, 1)
+    expect(dates()).toEqual(['2027-01-05 Class', '2027-01-19 Moved', '2027-01-26 Class'])
+  })
+
+  it('cleans up marks with their color', () => {
+    const [legend] = api().load().legend
     api().setMark(1, '2027-01-01', legend.id)
     api().deleteLegendEntry(legend.id)
-    expect(api().listMarks(1, 2027)).toEqual([])
+    expect(api().load().marks).toEqual([])
   })
 
-  it('restores a backup without exporting or losing the API key', async () => {
+  it('restores a backup, with cover pictures, without exporting or losing the API key', async () => {
+    const picture = '11111111-1111-1111-1111-111111111111.png'
+    writeFileSync(join(dir, picture), 'picture')
     api().setSettings({ tmdbKey: 'secret' })
+    api().saveDecorations([{ kind: 'image', content: picture, x: 1, y: 2, w: 3, h: 4, rotation: 5, color: '#000000', font: 'hand', size: 40 }])
     await api().saveItem({ ...emptyItem('book'), title: 'Kept', rating: 4 })
+    const parent = api().saveCategory({ id: 0, name: 'Z parent', color: '#000000', parentId: null })
+    api().saveCategory({ id: 0, name: 'A child', color: '#000000', parentId: parent })
     const file = join(dir, 'backup.json')
     await writeBackup(db, dir, file)
-    expect((await import('node:fs')).readFileSync(file, 'utf8')).not.toContain('secret')
+    expect(readFileSync(file, 'utf8')).not.toContain('secret')
 
+    rmSync(join(dir, picture))
     await api().saveItem({ ...emptyItem('book'), title: 'Added later' })
+    api().saveDecorations([])
     await readBackup(db, dir, file)
-    expect(api().listItems('book').map((i) => i.title)).toEqual(['Kept'])
-    expect(api().getSettings().tmdbKey).toBe('secret')
+    expect(titles('book')).toEqual(['Kept'])
+    expect(api().load().categories).toHaveLength(2)
+    expect(api().load().decorations).toHaveLength(1)
+    expect(existsSync(join(dir, picture))).toBe(true)
+    expect(api().load().settings.tmdbKey).toBe('secret')
   })
 })

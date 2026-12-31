@@ -1,7 +1,7 @@
 import { Bodies, Body, Composite, Engine } from 'matter-js'
 import type { BookPosition } from '../../../shared/types'
 
-export const SHELF = { width: 760, height: 190 }
+export const SHELF = { width: 436, height: 164 }
 
 export interface Book { id: number; width: number; height: number }
 
@@ -18,7 +18,7 @@ export function random(seed: number) {
 
 export function bookSize(id: number): Book {
   const next = random(id * 7919)
-  return { id, width: Math.round(28 + next() * 16), height: Math.round(125 + next() * 45) }
+  return { id, width: Math.round(28 + next() * 16), height: Math.round(110 + next() * 42) }
 }
 
 /** Fills shelves in order; a shelf takes books until the next one would not fit. */

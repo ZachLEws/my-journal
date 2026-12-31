@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { Icon } from './icons'
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const { t } = useTranslation()
   useEffect(() => ref.current?.showModal(), [])
-  return (
+  // Outside the book, so pop-ups are neither scaled nor turned with the pages.
+  return createPortal(
     <dialog
       ref={ref}
       className="modal"
@@ -18,10 +21,11 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     >
       <header>
         <h2>{title}</h2>
-        <button type="button" className="icon" onClick={onClose} aria-label={t('common.close')}>✕</button>
+        <button type="button" className="icon" onClick={onClose} aria-label={t('common.close')}><Icon name="close" /></button>
       </header>
       {children}
-    </dialog>
+    </dialog>,
+    document.body
   )
 }
 
@@ -31,8 +35,8 @@ export function DeleteButton({ name, onConfirm, small }: { name: string; onConfi
   const [asking, setAsking] = useState(false)
   return (
     <>
-      <button type="button" className={small ? 'icon' : 'danger'} onClick={() => setAsking(true)} title={t('common.delete')}>
-        {small ? '🗑' : t('common.delete')}
+      <button type="button" className={small ? 'icon' : 'danger'} onClick={() => setAsking(true)} aria-label={t('common.delete')}>
+        {small ? <Icon name="trash" size={16} /> : t('common.delete')}
       </button>
       {asking && (
         <Modal title={t('common.confirmTitle')} onClose={() => setAsking(false)}>
