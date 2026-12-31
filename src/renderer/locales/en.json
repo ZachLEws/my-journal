@@ -1,0 +1,21 @@
+{
+  "nav": { "calendar": "Calendar", "mood": "Mood tracker", "cleaning": "Cleaning", "cinema": "Cinema", "library": "Library", "music": "Music", "settings": "Settings" },
+  "common": { "save": "Save", "cancel": "Cancel", "close": "Close", "edit": "Edit", "delete": "Delete", "previous": "Previous", "next": "Next", "empty": "Nothing here yet.", "error": "Something went wrong. Your last change may not have been saved.", "confirmTitle": "Please confirm", "confirmDelete": "Delete “{{name}}”? This cannot be undone." },
+  "add": { "movie": "Add a movie", "book": "Add a book", "song": "Add a song" },
+  "edit": { "movie": "Edit movie", "book": "Edit book", "song": "Edit song" },
+  "status": {
+    "all": "All",
+    "movie": { "want": "To watch", "progress": "Watching", "done": "Watched" },
+    "book": { "want": "To read", "progress": "Reading", "done": "Read" },
+    "song": { "want": "To listen", "progress": "Listening", "done": "Listened" }
+  },
+  "fields": { "title": "Title", "creator_movie": "Director", "creator_book": "Author", "creator_song": "Artist", "genre": "Genre", "date": "Date", "status": "Status", "rating": "Rating", "description": "Description", "comments": "Comments", "cover": "Cover", "chooseCover": "Choose image…", "removeCover": "Remove image", "name": "Name", "color": "Color", "time": "Time", "category": "Category", "notes": "Notes" },
+  "search": { "placeholder": "Search online to fill the form", "button": "Search", "searching": "Searching…", "none": "No results.", "failed": "The search failed. Check your internet connection (and your TMDB key for movies).", "noKey": "Add your TMDB key in Settings to search for movies." },
+  "music": { "play": "Show details", "previous": "Previous song", "next": "Next song" },
+  "mood": { "newBoard": "New board", "editBoard": "Edit board", "legend": "Legend", "addColor": "Add a color", "meaning": "Meaning", "clear": "Clear this day", "noColors": "Add a color to the legend first.", "colorsCalendar": "Use this board to color the calendar" },
+  "calendar": { "year": "Year", "month": "Month", "week": "Week", "day": "Day", "today": "Today", "addEvent": "Add event", "editEvent": "Edit event", "noCategory": "No category", "newCategory": "New category", "editCategory": "Edit category", "reminders": "Reminders", "nothing": "Nothing planned.", "more": "+{{count}} more" },
+  "cleaning": { "addTask": "Add a task", "editTask": "Edit task", "frequency": "How often", "every": "Every", "unit": "Unit", "weekday": "Day of the week", "month": "Month", "firstMonth": "First month", "secondMonth": "Second month", "dayOfMonth": "Day of the month", "startDate": "Starting on", "overdue": "Overdue since {{date}}", "due": "Due today", "next": "Next: {{date}}" },
+  "frequency": { "daily": "Daily", "weekly": "Weekly", "biweekly": "Every 2 weeks", "monthly": "Monthly", "bimonthly": "Every 2 months", "quarterly": "Every 3 months (quarterly)", "fourmonthly": "Every 4 months", "semiannual": "Twice a year", "yearly": "Yearly", "custom": "Custom" },
+  "unit": { "day": "days", "week": "weeks", "month": "months" },
+  "settings": { "language": "Language", "tmdbKey": "Movie search key (TMDB)", "tmdbHelp": "Movie search needs a free key from The Movie Database. It stays on this computer and is not included in backups.", "backup": "Backup", "backupHelp": "Your journal is stored only on this computer. Export a backup regularly and keep it somewhere else.", "export": "Export backup", "import": "Import backup", "exported": "Backup saved.", "importWarning": "Importing replaces everything in your journal. A copy of the current data is kept in the app's data folder.", "chooseFile": "Choose a file and replace" }
+}

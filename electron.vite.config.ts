@@ -1,0 +1,23 @@
+import { defineConfig } from 'electron-vite'
+import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
+
+// Added to the packaged page only: the dev server needs inline scripts for hot reload.
+const csp: Plugin = {
+  name: 'csp',
+  apply: 'build',
+  transformIndexHtml: () => [{
+    tag: 'meta',
+    attrs: {
+      'http-equiv': 'Content-Security-Policy',
+      content: "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: cover: https:"
+    },
+    injectTo: 'head-prepend'
+  }]
+}
+
+export default defineConfig({
+  main: {},
+  preload: {},
+  renderer: { plugins: [react(), csp] }
+})

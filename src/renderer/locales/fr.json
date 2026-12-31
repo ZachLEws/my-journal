@@ -1,0 +1,21 @@
+{
+  "nav": { "calendar": "Calendrier", "mood": "Suivi d’humeur", "cleaning": "Ménage", "cinema": "Cinéma", "library": "Bibliothèque", "music": "Musique", "settings": "Réglages" },
+  "common": { "save": "Enregistrer", "cancel": "Annuler", "close": "Fermer", "edit": "Modifier", "delete": "Supprimer", "previous": "Précédent", "next": "Suivant", "empty": "Rien ici pour le moment.", "error": "Un problème est survenu. Votre dernière modification n’a peut-être pas été enregistrée.", "confirmTitle": "Veuillez confirmer", "confirmDelete": "Supprimer « {{name}} » ? Cette action est irréversible." },
+  "add": { "movie": "Ajouter un film", "book": "Ajouter un livre", "song": "Ajouter une chanson" },
+  "edit": { "movie": "Modifier le film", "book": "Modifier le livre", "song": "Modifier la chanson" },
+  "status": {
+    "all": "Tout",
+    "movie": { "want": "À voir", "progress": "En cours", "done": "Vu" },
+    "book": { "want": "À lire", "progress": "En cours", "done": "Lu" },
+    "song": { "want": "À écouter", "progress": "En écoute", "done": "Écoutée" }
+  },
+  "fields": { "title": "Titre", "creator_movie": "Réalisation", "creator_book": "Auteur", "creator_song": "Artiste", "genre": "Genre", "date": "Date", "status": "Statut", "rating": "Note", "description": "Description", "comments": "Commentaires", "cover": "Couverture", "chooseCover": "Choisir une image…", "removeCover": "Retirer l’image", "name": "Nom", "color": "Couleur", "time": "Heure", "category": "Catégorie", "notes": "Notes" },
+  "search": { "placeholder": "Chercher en ligne pour remplir la fiche", "button": "Chercher", "searching": "Recherche…", "none": "Aucun résultat.", "failed": "La recherche a échoué. Vérifiez la connexion Internet (et la clé TMDB pour les films).", "noKey": "Ajoutez votre clé TMDB dans les Réglages pour chercher des films." },
+  "music": { "play": "Voir la fiche", "previous": "Chanson précédente", "next": "Chanson suivante" },
+  "mood": { "newBoard": "Nouveau tableau", "editBoard": "Modifier le tableau", "legend": "Légende", "addColor": "Ajouter une couleur", "meaning": "Signification", "clear": "Effacer ce jour", "noColors": "Ajoutez d’abord une couleur à la légende.", "colorsCalendar": "Utiliser ce tableau pour colorer le calendrier" },
+  "calendar": { "year": "Année", "month": "Mois", "week": "Semaine", "day": "Jour", "today": "Aujourd’hui", "addEvent": "Ajouter un événement", "editEvent": "Modifier l’événement", "noCategory": "Sans catégorie", "newCategory": "Nouvelle catégorie", "editCategory": "Modifier la catégorie", "reminders": "Rappels", "nothing": "Rien de prévu.", "more": "+{{count}} de plus" },
+  "cleaning": { "addTask": "Ajouter une tâche", "editTask": "Modifier la tâche", "frequency": "Fréquence", "every": "Tous les", "unit": "Unité", "weekday": "Jour de la semaine", "month": "Mois", "firstMonth": "Premier mois", "secondMonth": "Deuxième mois", "dayOfMonth": "Jour du mois", "startDate": "À partir du", "overdue": "En retard depuis le {{date}}", "due": "À faire aujourd’hui", "next": "Prochaine fois : {{date}}" },
+  "frequency": { "daily": "Chaque jour", "weekly": "Chaque semaine", "biweekly": "Aux 2 semaines", "monthly": "Chaque mois", "bimonthly": "Aux 2 mois", "quarterly": "Aux 3 mois (trimestriel)", "fourmonthly": "Aux 4 mois", "semiannual": "Deux fois par an", "yearly": "Chaque année", "custom": "Personnalisé" },
+  "unit": { "day": "jours", "week": "semaines", "month": "mois" },
+  "settings": { "language": "Langue", "tmdbKey": "Clé de recherche de films (TMDB)", "tmdbHelp": "La recherche de films demande une clé gratuite de The Movie Database. Elle reste sur cet ordinateur et n’est pas incluse dans les sauvegardes.", "backup": "Sauvegarde", "backupHelp": "Votre journal est enregistré seulement sur cet ordinateur. Exportez régulièrement une sauvegarde et conservez-la ailleurs.", "export": "Exporter une sauvegarde", "import": "Importer une sauvegarde", "exported": "Sauvegarde enregistrée.", "importWarning": "L’importation remplace tout le contenu du journal. Une copie des données actuelles est conservée dans le dossier de l’application.", "chooseFile": "Choisir un fichier et remplacer" }
+}
