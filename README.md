@@ -21,7 +21,7 @@ npm run icon         # redraw build/icon.png after changing logo.svg
 
 ## Releasing
 
-Push a version tag and GitHub builds the Windows installer and the Mac `.dmg` files (Apple Silicon and Intel), then publishes them as a release:
+Push a version tag and GitHub builds the Windows installer and two Mac `.dmg` files, built on macOS 15: `arm64` for Apple Silicon and `x64` for Intel, then publishes them as a release:
 
 ```
 git tag v0.3.0
