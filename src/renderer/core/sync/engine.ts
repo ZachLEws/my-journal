@@ -47,6 +47,10 @@ export interface Context {
   canApply(): boolean
 }
 
+/** Whether what is online is no longer what this device last saw. */
+export const moved = (head: Pick<Head, 'revision' | 'salt'> | null, synced: Synced) =>
+  head ? head.revision !== synced.revision || head.salt !== synced.salt : synced.revision !== null
+
 /** `keep` answers a conflict. */
 export async function sync(context: Context, keep?: 'device' | 'online'): Promise<Outcome> {
   const { local, remote, key, synced } = context

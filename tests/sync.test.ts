@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { decrypt, deriveKey, encrypt, newSalt } from '../src/renderer/core/sync/crypto'
-import { sync, type Context, type Synced } from '../src/renderer/core/sync/engine'
+import { moved, sync, type Context, type Synced } from '../src/renderer/core/sync/engine'
 import { PART, RemoteError, split, type Head, type Remote } from '../src/renderer/core/sync/remote'
 
 const salt = newSalt()
@@ -110,6 +110,16 @@ describe('keeping two devices the same', () => {
     phone.type(false)
     await computer.sync()
     expect(computer.titles()).toEqual(['Alien', 'Jaws'])
+  })
+
+  it('notices what another device saved', async () => {
+    const online = server()
+    const synced: Synced = { salt, revision: null, hash: null, at: null }
+    expect(moved(online.head(), synced)).toBe(false)
+    await device(online.remote, ['Alien']).sync()
+    expect(moved(online.head(), synced)).toBe(true)
+    expect(moved(online.head(), { ...synced, revision: 1 })).toBe(false)
+    expect(moved(null, { ...synced, revision: 1 })).toBe(true)
   })
 
   it('does not change the pages while something is being typed', async () => {

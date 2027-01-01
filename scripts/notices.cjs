@@ -25,7 +25,7 @@ const licenceFiles = (dir) =>
 const found = new Map() // "name version" -> { licence, source, texts }
 
 // JavaScript: what the interface imports, and everything those need. Electron ships its own notices.
-const SHIPPED = ['react', 'react-dom', 'i18next', 'react-i18next', 'matter-js', '@fontsource/caveat', '@fontsource/lora']
+const SHIPPED = ['react', 'react-dom', 'i18next', 'react-i18next', 'matter-js', '@firebase/app', '@firebase/component', '@firebase/firestore', '@fontsource/caveat', '@fontsource/lora']
 const visit = (name) => {
   const dir = join(root, 'node_modules', name)
   if (!existsSync(dir)) return

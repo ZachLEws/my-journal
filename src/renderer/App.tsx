@@ -11,7 +11,7 @@ import { CoverPage } from './features/cover/CoverPage'
 import { CANVAS, MARGIN, TABS } from '../shared/canvas'
 import { bookOrder, SECTIONS } from './features/registry'
 import { ConflictPrompt } from './core/sync/OnlineJournal'
-import { page as syncPage, syncNow, syncSoon } from './core/sync/store'
+import { page as syncPage, syncNow, syncSoon, watch } from './core/sync/store'
 
 export function App({ initial }: { initial: Journal }) {
   const { t, i18n } = useTranslation()
@@ -53,6 +53,8 @@ export function App({ initial }: { initial: Journal }) {
     document.addEventListener('visibilitychange', now)
     window.addEventListener('online', now)
     const every = window.setInterval(now, 5 * 60_000)
+    // What other devices save arrives as they save it.
+    watch()
     return () => {
       document.removeEventListener('visibilitychange', now)
       window.removeEventListener('online', now)

@@ -3,8 +3,9 @@ import { useSyncExternalStore } from 'react'
 import { api } from '../store'
 import { configured } from './config'
 import { decrypt, deriveKey, newSalt } from './crypto'
-import { sync, type Outcome, type Synced } from './engine'
+import { moved, sync, type Outcome, type Synced } from './engine'
 import * as firebase from './firebase'
+import type { Seen } from './live'
 import { RemoteError, type Session } from './remote'
 
 interface Saved {
@@ -69,6 +70,7 @@ const listeners = new Set<() => void>()
 const set = (patch: Partial<SyncState>) => {
   state = { ...state, ...patch }
   listeners.forEach((listener) => listener())
+  watch()
 }
 export const useSync = () =>
   useSyncExternalStore(
@@ -144,8 +146,55 @@ export function syncNow(keep?: 'device' | 'online') {
 }
 
 let timer: number | undefined
+// What was last heard from online and not yet looked at.
+let heard: Seen | undefined
+let retry: number | undefined
+
+async function catchUp() {
+  window.clearTimeout(retry)
+  // A save from here is also heard: wait until it is noted.
+  await queue
+  const synced = read()?.synced
+  if (heard === undefined || !synced || !moved(heard, synced)) return
+  // Looking again costs nothing; downloading while the pages cannot change would.
+  if (!page.canApply()) {
+    retry = window.setTimeout(() => void catchUp(), 2000)
+    return
+  }
+  heard = undefined
+  await syncNow()
+}
+
+let live: { uid: string; stop: Promise<() => void> } | null = null
+
+/** Listens for other devices' saves for as long as this one keeps the online journal. */
+export function watch() {
+  const saved = read()
+  const uid = configured() && saved?.synced ? saved.session.uid : null
+  if (uid === (live?.uid ?? null)) return
+  void live?.stop.then((stop) => stop())
+  heard = undefined
+  live = null
+  if (!uid) return
+  // Loaded only for those who use the online journal.
+  const stop = import('./live').then(({ listen }) =>
+    listen(
+      uid,
+      token,
+      (head) => {
+        heard = head
+        void catchUp()
+      },
+      // The next sync tries to listen again.
+      () => (live = null)
+    )
+  )
+  live = { uid, stop }
+  stop.catch(() => (live = null))
+}
+
 /** Saves online a little after the last change. */
-export function syncSoon(wait = 5000) {
+export function syncSoon(wait = 2000) {
   if (!configured() || !read()?.synced) return
   window.clearTimeout(timer)
   timer = window.setTimeout(() => void syncNow(), wait)

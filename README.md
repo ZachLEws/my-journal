@@ -100,6 +100,9 @@ The journal stays on the device. Someone can also choose to keep a copy online, 
 their other devices. The copy is encrypted on the device with a passphrase only they know. Pictures and files
 are never uploaded; other devices say that they are elsewhere.
 
+A change is saved online a couple of seconds after it is made, and Firestore tells the other open devices
+right away. Nothing is asked again and again: listening costs a read when it starts and one for each save.
+
 To turn this on in your builds:
 
 1. At <https://console.firebase.google.com>, create a project (the free Spark plan is enough).
