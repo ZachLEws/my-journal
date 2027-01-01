@@ -22,7 +22,9 @@ export async function download(dir: string, url: string) {
   const extension = TYPES[response.headers.get('content-type')?.split(';')[0] ?? '']
   if (!response.ok || !extension) throw new Error('Cover download failed')
   const name = randomUUID() + extension
-  await writeFile(join(dir, name), Buffer.from(await response.arrayBuffer()))
+  const bytes = Buffer.from(await response.arrayBuffer())
+  if (bytes.length > 20_000_000) throw new Error('Cover download failed')
+  await writeFile(join(dir, name), bytes)
   return name
 }
 
@@ -33,7 +35,8 @@ export const usedImages = (db: DatabaseSync) =>
     `SELECT cover AS name FROM items WHERE cover != ''
      UNION SELECT content FROM decorations WHERE kind = 'image'
      UNION SELECT picture FROM meals WHERE picture != ''
-     UNION SELECT value FROM memories, json_each(memories.pictures)`
+     UNION SELECT value FROM memories,
+     json_each(CASE WHEN json_valid(memories.pictures) THEN memories.pictures ELSE '[]' END)`
   ).map((r) => r.name)
 
 /** Deletes covers that no item uses any more (replaced, deleted or never saved). */

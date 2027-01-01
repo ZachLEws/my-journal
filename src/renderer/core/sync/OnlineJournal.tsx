@@ -107,6 +107,10 @@ function SignIn({ onClose }: { onClose: () => void }) {
           {t('sync.forgot')}
         </button>
         {message && <p className="warning" role="alert">{message}</p>}
+        <p className="hint">
+          {t('sync.consent')}{' '}
+          <a href="https://github.com/ZachLEws/my-journal/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">{t('about.privacy')}</a>
+        </p>
         <div className="actions">
           <button type="button" disabled={busy || !email || password.length < 6} onClick={() => void enter(true)}>{t('sync.create')}</button>
           <button className="primary" disabled={busy}>{t('sync.signIn')}</button>
@@ -124,8 +128,28 @@ export function OnlineJournal() {
   const [signingIn, setSigningIn] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [message, setMessage] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
 
   if (!configured()) return null
+
+  const closeDelete = () => {
+    setDeleting(false)
+    setPassword('')
+    setMessage('')
+  }
+  const erase = async (event: FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    setMessage('')
+    try {
+      await online.deleteOnline(password)
+      closeDelete()
+    } catch (error) {
+      setMessage(explain(error instanceof RemoteError ? error.problem : 'server'))
+    }
+    setBusy(false)
+  }
 
   return (
     <>
@@ -154,23 +178,19 @@ export function OnlineJournal() {
       )}
       {signingIn && <SignIn onClose={() => setSigningIn(false)} />}
       {deleting && (
-        <Modal title={t('sync.delete')} onClose={() => setDeleting(false)}>
-          <p>{t('sync.deleteWarning')}</p>
-          {message && <p className="warning" role="alert">{message}</p>}
-          <div className="actions">
-            <button onClick={() => setDeleting(false)}>{t('common.cancel')}</button>
-            <button
-              className="danger"
-              onClick={() =>
-                void online.deleteOnline().then(
-                  () => setDeleting(false),
-                  (error) => setMessage(explain(error instanceof RemoteError ? error.problem : 'server'))
-                )
-              }
-            >
-              {t('common.delete')}
-            </button>
-          </div>
+        <Modal title={t('sync.delete')} onClose={closeDelete}>
+          <form onSubmit={(event) => void erase(event)}>
+            <p>{t('sync.deleteWarning')}</p>
+            <label>
+              {t('sync.password')}
+              <input type="password" autoFocus required value={password} onChange={(e) => setPassword(e.target.value)} />
+            </label>
+            {message && <p className="warning" role="alert">{message}</p>}
+            <div className="actions">
+              <button type="button" onClick={closeDelete}>{t('common.cancel')}</button>
+              <button className="danger" disabled={busy}>{t('common.delete')}</button>
+            </div>
+          </form>
         </Modal>
       )}
     </>

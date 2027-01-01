@@ -1,5 +1,6 @@
 pub mod api;
 mod backup;
+mod check;
 mod covers;
 mod db;
 mod paths;

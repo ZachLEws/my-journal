@@ -10,7 +10,7 @@ const csp: Plugin = {
     tag: 'meta',
     attrs: {
       'http-equiv': 'Content-Security-Policy',
-      content: "default-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: cover: https:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com"
+      content: "default-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: cover: https://image.tmdb.org https://covers.openlibrary.org https://*.mzstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com"
     },
     injectTo: 'head-prepend'
   }]

@@ -64,7 +64,8 @@ pub fn used_images(db: &Connection) -> Result<Vec<String>> {
         "SELECT cover AS name FROM items WHERE cover != ''
          UNION SELECT content FROM decorations WHERE kind = 'image'
          UNION SELECT picture FROM meals WHERE picture != ''
-         UNION SELECT value FROM memories, json_each(memories.pictures)",
+         UNION SELECT value FROM memories,
+         json_each(CASE WHEN json_valid(memories.pictures) THEN memories.pictures ELSE '[]' END)",
         &[],
     )?;
     Ok(rows.iter().filter_map(|r| r["name"].as_str().map(String::from)).collect())

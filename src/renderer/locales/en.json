@@ -442,6 +442,8 @@
     "keepDevice": "Keep this device's",
     "keepOnline": "Keep the online one",
     "pictureElsewhere": "This picture is on another device",
+    "problem_gone": "The online copy was deleted from another device. Your journal here is kept.",
+    "consent": "Creating an account means your email address and encrypted journal are stored with Google Firebase. Under 14? Ask a parent first.",
     "problem_offline": "No connection. Your changes are safe on this device and will be saved online later.",
     "problem_quota": "The online service has reached its daily limit. It will be tried again later.",
     "problem_server": "The online service did not answer properly. It will be tried again later.",
@@ -455,5 +457,14 @@
     "problem_TOO_MANY_ATTEMPTS_TRY_LATER": "Too many attempts. Try again later.",
     "problem_CREDENTIAL_TOO_OLD_LOGIN_AGAIN": "For safety, sign out, sign in again, then delete.",
     "problem_WRONG_PASSPHRASE": "That is not the passphrase of this journal."
+  },
+  "about": {
+    "title": "About",
+    "licence": "© 2027 Zachary Lewis. Open source under the MIT licence, provided without warranty.",
+    "privacy": "Privacy",
+    "source": "Source code",
+    "notices": "Third-party licences",
+    "tmdb": "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+    "search": "Book information comes from Open Library, song information from the iTunes Search API. Covers belong to their owners."
   }
 }

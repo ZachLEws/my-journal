@@ -24,6 +24,8 @@ export type Outcome =
   /** The online journal is locked with another passphrase than the one this device knows. */
   | { kind: 'passphrase' }
   | { kind: 'update' }
+  /** The online journal this device knew was deleted from elsewhere. */
+  | { kind: 'gone' }
   /** Something newer is online, but now is not the moment to change the pages. */
   | { kind: 'later' }
 
@@ -66,7 +68,8 @@ export async function sync(context: Context, keep?: 'device' | 'online'): Promis
     try {
       theirs = await decrypt(key, over.iv, data)
     } catch {
-      return { kind: 'passphrase' }
+      // Pieces of two different saves do not open either: only an unchanged journal means another passphrase.
+      return (await remote.head())?.version === over.version ? { kind: 'passphrase' } : { kind: 'later' }
     }
     if (JSON.parse(theirs).version > JSON.parse(mine).version) return { kind: 'update' }
     // Reading took a while: what was written meanwhile must not be lost.
@@ -77,7 +80,8 @@ export async function sync(context: Context, keep?: 'device' | 'online'): Promis
     return { kind: 'done', pulled: true }
   }
 
-  if (!head) return push(null)
+  // Saving again would undo the deletion.
+  if (!head) return synced.revision === null ? push(null) : { kind: 'gone' }
   if (head.salt !== synced.salt) return { kind: 'passphrase' }
   if (keep === 'device') return push(head)
   if (keep === 'online') return pull(head, true)

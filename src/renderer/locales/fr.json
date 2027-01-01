@@ -442,6 +442,8 @@
     "keepDevice": "Garder cet appareil",
     "keepOnline": "Garder celui en ligne",
     "pictureElsewhere": "Cette image est sur un autre appareil",
+    "problem_gone": "La copie en ligne a été supprimée depuis un autre appareil. Votre journal est conservé ici.",
+    "consent": "Créer un compte enregistre votre adresse courriel et votre journal chiffré chez Google Firebase. Moins de 14 ans ? Demandez d’abord à un parent.",
     "problem_offline": "Pas de connexion. Vos changements sont en sécurité sur cet appareil et seront enregistrés en ligne plus tard.",
     "problem_quota": "Le service en ligne a atteint sa limite quotidienne. Un nouvel essai aura lieu plus tard.",
     "problem_server": "Le service en ligne n’a pas répondu correctement. Un nouvel essai aura lieu plus tard.",
@@ -455,5 +457,14 @@
     "problem_TOO_MANY_ATTEMPTS_TRY_LATER": "Trop d’essais. Réessayez plus tard.",
     "problem_CREDENTIAL_TOO_OLD_LOGIN_AGAIN": "Par sécurité, déconnectez-vous, reconnectez-vous, puis supprimez.",
     "problem_WRONG_PASSPHRASE": "Ce n’est pas la phrase secrète de ce journal."
+  },
+  "about": {
+    "title": "À propos",
+    "licence": "© 2027 Zachary Lewis. Logiciel libre sous licence MIT, fourni sans garantie.",
+    "privacy": "Confidentialité",
+    "source": "Code source",
+    "notices": "Licences des tiers",
+    "tmdb": "Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.",
+    "search": "Les renseignements sur les livres viennent d’Open Library, ceux sur les chansons de l’API de recherche iTunes. Les pochettes appartiennent à leurs propriétaires."
   }
 }

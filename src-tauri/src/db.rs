@@ -54,7 +54,7 @@ fn sql(value: &Value) -> rusqlite::types::Value {
 
 pub fn all(db: &Connection, query: &str, args: &[Value]) -> Result<Vec<Value>> {
     let mut statement = db.prepare(query).map_err(text)?;
-    let names: Vec<String> = statement.column_names().iter().map(|n| n.to_string()).collect();
+    let names: Vec<String> = statement.column_names().map(str::to_string).collect();
     let mut rows = statement.query(params_from_iter(args.iter().map(sql))).map_err(text)?;
     let mut found = Vec::new();
     while let Some(row) = rows.next().map_err(text)? {

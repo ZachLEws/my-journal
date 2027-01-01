@@ -18,6 +18,16 @@ export function openDatabase(file: string) {
 export const all = <T>(db: DatabaseSync, sql: string, ...args: SQLInputValue[]) =>
   db.prepare(sql).all(...args).map((row) => ({ ...row }) as T)
 
+/** A list kept as text; a damaged one counts as empty, so that the journal still opens. */
+export function list<T>(text: string): T[] {
+  try {
+    const value = JSON.parse(text)
+    return Array.isArray(value) ? value : []
+  } catch {
+    return []
+  }
+}
+
 export const run = (db: DatabaseSync, sql: string, ...args: SQLInputValue[]) => db.prepare(sql).run(...args)
 
 /** Inserts when id is 0, updates otherwise. Table and column names come from the code, never from input. */

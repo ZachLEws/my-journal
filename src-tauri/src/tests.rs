@@ -273,3 +273,56 @@ fn accepts_only_its_own_picture_names_and_known_methods() {
     assert!(!covers::is_cover_name("..\\..\\journal.db"));
     assert_eq!(Test::new().try_call("dropEverything", json!([])).unwrap_err(), "Unknown method");
 }
+
+#[test]
+fn a_damaged_or_hostile_backup_changes_nothing() {
+    let test = Test::new();
+    test.call("saveRecord", json!(["victory", { "id": 0, "title": "Kept", "date": "2027-01-01" }]));
+    let backup = |tables: Value| json!({ "app": "my-journal", "version": 3, "tables": tables, "covers": {} }).to_string();
+    let bad = [
+        backup(json!({ "settings": [{ "key": "theme", "value": "{oops" }] })),
+        backup(json!({ "memories": [{ "id": 1, "title": "m", "pictures": "{oops" }] })),
+        backup(json!({ "tasks": [{ "id": 1, "name": "t", "frequency": "daily", "months": "x", "start_date": "2027-01-01" }] })),
+        backup(json!({ "victories": [{ "id": 1, "title": "v", "date": "soon" }] })),
+        json!({ "app": "my-journal", "tables": {}, "covers": {} }).to_string(),
+    ];
+    for text in bad {
+        assert!(test.try_call("applySnapshot", json!([text, false])).is_err());
+        assert_eq!(test.load()["victories"][0]["title"], "Kept");
+    }
+
+    let url = "https://tracker.example/pixel.png";
+    let pictures = json!([url, "../journal.db"]).to_string();
+    let text = backup(json!({
+        "items": [{ "id": 1, "type": "movie", "title": "f", "cover": url }],
+        "memories": [{ "id": 1, "title": "m", "pictures": pictures }],
+        "decorations": [{ "id": 1, "kind": "image", "content": url, "x": 0, "y": 0, "w": 1, "h": 1 }]
+    }));
+    test.call("applySnapshot", json!([text, false]));
+    let journal = test.load();
+    assert_eq!(journal["items"][0]["cover"], "");
+    assert_eq!(journal["memories"][0]["pictures"], json!([]));
+    assert_eq!(journal["decorations"], json!([]));
+}
+
+#[test]
+fn damaged_values_do_not_keep_the_journal_shut() {
+    let test = Test::new();
+    let db = test.journal.db();
+    db.execute_batch(
+        "INSERT INTO settings VALUES ('theme', '{oops'); INSERT INTO memories (title, pictures) VALUES ('m', '{oops')",
+    )
+    .unwrap();
+    drop(db);
+    assert_eq!(test.load()["settings"]["theme"]["paper"], "#fdeef1");
+    assert_eq!(test.load()["memories"][0]["pictures"], json!([]));
+    assert!(Journal::open(&test.dir, "en".into()).is_ok());
+}
+
+#[test]
+fn installers_and_other_runnable_files_are_only_shown() {
+    for name in ["a.msix", "a.chm", "a.xll", "a.apk", "a.settingcontent-ms", "C:\\a\\run.exe::$DATA"] {
+        assert!(is_program(name), "{name}");
+    }
+    assert!(!is_program("essay.docx"));
+}

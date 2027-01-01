@@ -3,7 +3,7 @@ import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import type { Journal, JournalApi, Kind, Todo } from '../shared/types'
 import { isProgram, webAddress } from '../shared/files'
 import { fits } from '../shared/progress'
-import { all, run, save } from './db'
+import { all, list, run, save } from './db'
 import { localPaths } from './paths'
 import type { Host } from './api'
 
@@ -45,7 +45,7 @@ export function loadRecords(db: DatabaseSync) {
     thoughtCategories: read('thoughtCategory'),
     thoughts: read('thought'),
     victories: read('victory'),
-    memories: read('memory').map((m) => ({ ...m, pictures: JSON.parse(m.pictures) })),
+    memories: read('memory').map((m) => ({ ...m, pictures: list<string>(m.pictures) })),
     meals: read('meal'),
     notes: read('note')
   } satisfies Partial<Record<keyof Journal, unknown>>

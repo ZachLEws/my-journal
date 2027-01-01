@@ -125,12 +125,13 @@ export function syncNow(keep?: 'device' | 'online') {
         keep
       )
       if (outcome.kind === 'later') syncSoon(30_000)
-      if (outcome.kind === 'passphrase') write({ ...read()!, synced: null })
+      if (outcome.kind === 'passphrase' || outcome.kind === 'gone') write({ ...read()!, synced: null })
+      if (outcome.kind === 'gone') await dropKey()
       set({
         busy: false,
         at: read()?.synced?.at ?? null,
-        locked: outcome.kind === 'passphrase',
-        problem: outcome.kind === 'update' ? 'update' : null,
+        locked: outcome.kind === 'passphrase' || outcome.kind === 'gone',
+        problem: outcome.kind === 'update' || outcome.kind === 'gone' ? outcome.kind : null,
         conflict: outcome.kind === 'conflict' ? outcome.updatedAt : null
       })
       if (outcome.kind === 'done' && outcome.pulled) await page.pulled()
@@ -187,12 +188,17 @@ export function signOut() {
   })
 }
 
-export async function deleteOnline() {
+export async function deleteOnline(password: string) {
   await queued(async () => {
-    // Refreshes the sign-in first: Firebase only deletes an account that signed in recently.
-    const idToken = await token()
+    const saved = read()
+    if (!saved) throw new RemoteError('signedOut')
+    // Firebase only deletes an account that signed in moments ago. Signing in first also means
+    // that nothing is erased unless the account can be erased too.
+    const session = await firebase.signIn(saved.session.email, password)
+    write({ ...saved, session })
+    window.clearTimeout(timer)
     await remote().remove()
-    await firebase.deleteAccount(idToken)
+    await firebase.deleteAccount(session.idToken)
   })
   await signOut()
 }

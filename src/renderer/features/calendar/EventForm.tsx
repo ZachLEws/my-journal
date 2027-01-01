@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { JournalEvent, Repeat, Unit } from '../../../shared/types'
 import { addDays, daysBetween } from '../../../shared/dates'
@@ -28,7 +28,11 @@ export function EventForm({ editing, onClose }: { editing: Editing; onClose: () 
   const set = (patch: Partial<JournalEvent>) => setEvent({ ...event, ...patch })
   const onlyOne = series !== null && scope === 'one'
 
+  const saving = useRef(false)
+
   async function submit() {
+    if (saving.current) return
+    saving.current = true
     const saved = { ...event, title: event.title.trim() }
     if (!series) await act(api.saveEvent(saved))
     else if (onlyOne) await act(api.detachOccurrence(series.id, editing.date, saved))

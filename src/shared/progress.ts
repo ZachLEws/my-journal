@@ -21,5 +21,6 @@ export function fits(todos: Weighted[], id: number, percent: number | null) {
   const blanks = others.filter((t) => t.percent === null).length + (percent === null ? 1 : 0)
   if (percent !== null && !(percent > 0)) return false
   // Blank items need something left to share.
-  return blanks ? total < 100 : total <= 100
+  // Decimals do not add up exactly: 0.2 + 83.9 + 15.9 gives slightly more than 100.
+  return blanks ? total < 100 - 1e-9 : total <= 100 + 1e-9
 }

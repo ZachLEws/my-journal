@@ -2,6 +2,7 @@ import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { all, run, transaction } from './db'
+import { checkRestored } from './check'
 import { COVER_NAME, usedImages } from './covers'
 import { FIX_DATES, MIGRATIONS } from './migrations'
 import { localPaths } from './paths'
@@ -54,7 +55,10 @@ export async function readBackup(db: DatabaseSync, coverDir: string, file: strin
 /** Replaces the journal with a backup or a snapshot. Secrets of this device are kept. */
 export async function restore(db: DatabaseSync, coverDir: string, text: string) {
   const backup = JSON.parse(text) as Backup
-  if (backup.app !== 'my-journal' || backup.version > MIGRATIONS.length) throw new Error('Not a compatible backup')
+  const { version } = backup
+  if (backup.app !== 'my-journal' || !Number.isInteger(version) || version < 1 || version > MIGRATIONS.length) {
+    throw new Error('Not a compatible backup')
+  }
 
   for (const [name, data] of Object.entries(backup.covers)) {
     if (COVER_NAME.test(name) && data) await writeFile(join(coverDir, name), Buffer.from(data, 'base64'))
@@ -72,6 +76,7 @@ export async function restore(db: DatabaseSync, coverDir: string, text: string) 
       }
     }
     if (backup.version < 2) db.exec(FIX_DATES)
+    checkRestored(db)
     for (const s of secrets) run(db, 'INSERT OR REPLACE INTO settings VALUES (?, ?)', s.key, s.value)
   })
 }

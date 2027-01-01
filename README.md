@@ -57,6 +57,10 @@ The apps are not signed with a paid certificate, so the first launch shows a war
 
 Install the new version over the old one. Before changing the structure of your journal, the app keeps a copy next to it (`journal.db.v2.bak`).
 
+## Licence and privacy
+
+Open source under the [MIT licence](LICENSE). What the app stores and sends is described in [PRIVACY.md](PRIVACY.md); report security problems as explained in [SECURITY.md](SECURITY.md). The licences of the libraries it is built with are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) (`npm run notices` rewrites it after changing dependencies).
+
 ## Online search
 
 Books (Open Library) and songs (iTunes) work as is. Movies need a free [TMDB API key](https://www.themoviedb.org/settings/api), pasted in the app's Settings.

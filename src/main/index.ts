@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, session, shell } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -22,8 +22,12 @@ function openWindow() {
     if (url.startsWith('https:')) void shell.openExternal(url)
     return { action: 'deny' }
   })
-  window.webContents.on('will-navigate', (event) => event.preventDefault())
-  if (process.env.ELECTRON_RENDERER_URL) void window.loadURL(process.env.ELECTRON_RENDERER_URL)
+  // Nowhere but the journal itself; it reloads after an import.
+  window.webContents.on('will-navigate', (event) => {
+    if (event.url !== window?.webContents.getURL()) event.preventDefault()
+  })
+  // The development server, never followed by an installed app.
+  if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) void window.loadURL(process.env.ELECTRON_RENDERER_URL)
   else void window.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
@@ -33,6 +37,9 @@ function start() {
   mkdirSync(coverDir, { recursive: true })
   const db = openDatabase(join(data, 'journal.db'))
   void removeUnused(coverDir, new Set(usedImages(db)))
+
+  // The journal asks for no camera, microphone, location or notifications.
+  session.defaultSession.setPermissionRequestHandler((_contents, _permission, allow) => allow(false))
 
   protocol.handle('cover', (request) => {
     const name = new URL(request.url).pathname.slice(1)

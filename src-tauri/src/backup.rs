@@ -5,6 +5,7 @@ use rusqlite::Connection;
 use serde_json::{json, Map, Value};
 
 use crate::{
+    check,
     covers::{is_cover_name, used_images},
     db::{all, run, text, transaction, Result, FIX_DATES, MIGRATIONS},
     paths::Places,
@@ -61,8 +62,8 @@ pub fn read(db: &Connection, cover_dir: &Path, file: &Path) -> Result<()> {
 /// Replaces the journal with a backup or a snapshot. Secrets of this device are kept.
 pub fn restore(db: &Connection, cover_dir: &Path, data: &str) -> Result<()> {
     let backup: Value = serde_json::from_str(data).map_err(text)?;
-    let version = backup["version"].as_u64().unwrap_or(u64::MAX);
-    if backup["app"] != "my-journal" || version > MIGRATIONS.len() as u64 {
+    let version = backup["version"].as_u64().unwrap_or(0);
+    if backup["app"] != "my-journal" || version < 1 || version > MIGRATIONS.len() as u64 {
         return Err("Not a compatible backup".into());
     }
 
@@ -94,6 +95,7 @@ pub fn restore(db: &Connection, cover_dir: &Path, data: &str) -> Result<()> {
         if version < 2 {
             db.execute_batch(FIX_DATES).map_err(text)?;
         }
+        check::restored(db)?;
         for s in &secrets {
             run(db, "INSERT OR REPLACE INTO settings VALUES (?, ?)", &[s["key"].clone(), s["value"].clone()])?;
         }

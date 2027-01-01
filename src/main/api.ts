@@ -3,7 +3,7 @@ import type { Decoration, Item, JournalApi, JournalEvent, Language, Settings, Ta
 import { addDays } from '../shared/dates'
 import { DEFAULT_FURNITURE, DEFAULT_SCHOOL, DEFAULT_THEME, tooClose } from '../shared/theme'
 import { createRecords, loadRecords } from './records'
-import { all, run, save, transaction } from './db'
+import { all, list, run, save, transaction } from './db'
 import * as covers from './covers'
 import { restore, snapshot, writeBackup } from './backup'
 import { localPaths } from './paths'
@@ -32,7 +32,11 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
   function settings(): Settings {
     const stored: Record<string, any> = {}
     for (const { key, value } of all<{ key: string; value: string }>(db, 'SELECT * FROM settings')) {
-      stored[key] = JSON_SETTINGS.includes(key) ? JSON.parse(value) : value
+      try {
+        stored[key] = JSON_SETTINGS.includes(key) ? JSON.parse(value) : value
+      } catch {
+        // A damaged setting goes back to its default rather than keeping the journal shut.
+      }
     }
     const language: Language = (stored.language ?? host.locale).startsWith('fr') ? 'fr' : 'en'
     // Version 2 showed one period at a time.
@@ -80,7 +84,7 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
         db,
         `SELECT id, name, frequency, interval, unit, weekday, day_of_month AS dayOfMonth, months,
          start_date AS startDate FROM tasks ORDER BY name`
-      ).map((t) => ({ ...t, months: JSON.parse(t.months) })),
+      ).map((t) => ({ ...t, months: list<number>(t.months) })),
       completions: all(db, 'SELECT task_id AS taskId, date FROM completions'),
       decorations: all<Decoration>(db, 'SELECT kind, content, x, y, w, h, rotation, color, font, size FROM decorations ORDER BY id'),
       ...records,

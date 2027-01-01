@@ -7,7 +7,7 @@ use url::Url;
 use crate::paths::Places;
 use crate::{
     api::{Host, Journal},
-    db::{all, run, save, text, Result},
+    db::{all, run, save, Result},
 };
 
 pub const MAX_LINKS: usize = 5;
@@ -15,7 +15,9 @@ pub const MAX_LINKS: usize = 5;
 // Opening one of these would run it, so the journal only shows it in its folder.
 const PROGRAMS: &str = "app appref-ms application bash bat cmd com command cpl desktop dmg exe gadget hta inf iso img \
     jar js jse lnk msc msi msp pif pkg pl ps1 psm1 py pyw rb reg scpt scr sh terminal tool url vbe vbs workflow wsf \
-    wsh zsh";
+    wsh zsh accde ade adp apk appinstaller appx appxbundle chm csh diagcab fileloc fish inetloc jnlp ksh library-ms \
+    mde mpkg msix msixbundle mst msu prefpane ps1xml psd1 pyz pyzw scf sct search-ms settingcontent-ms vb vbscript webloc \
+    website ws wsc xll";
 
 /// For each kind: its table, and the column behind each field.
 fn kind(kind: &str) -> Result<(&'static str, &'static [(&'static str, &'static str)])> {
@@ -43,6 +45,12 @@ fn kind(kind: &str) -> Result<(&'static str, &'static [(&'static str, &'static s
     })
 }
 
+/// A list kept as text; a damaged one counts as empty, so that the journal still opens.
+pub fn list_of(value: &Value) -> Value {
+    let found: Vec<Value> = serde_json::from_str(value.as_str().unwrap_or("[]")).unwrap_or_default();
+    found.into()
+}
+
 pub fn load(db: &Connection, journal: &mut Map<String, Value>) -> Result<()> {
     const LISTS: [(&str, &str); 11] = [
         ("courses", "course"), ("works", "work"), ("todos", "todo"), ("documents", "document"), ("links", "link"),
@@ -61,7 +69,7 @@ pub fn load(db: &Connection, journal: &mut Map<String, Value>) -> Result<()> {
                 row["done"] = (row["done"] != 0).into();
             }
             if name == "memory" {
-                row["pictures"] = serde_json::from_str(row["pictures"].as_str().unwrap_or("[]")).map_err(text)?;
+                row["pictures"] = list_of(&row["pictures"]);
             }
         }
         journal.insert(list.into(), rows.into());
@@ -73,7 +81,8 @@ pub fn is_program(path: &str) -> bool {
     // Windows ignores trailing dots and spaces, so "run.exe. " is still a program.
     let name = path.trim_end_matches(['.', ' ']).to_lowercase();
     let extension = name.rsplit('.').next().unwrap_or_default();
-    PROGRAMS.split_whitespace().any(|p| p == extension)
+    // "run.exe::$DATA" is Windows' other way of writing run.exe.
+    name.contains("::$") || PROGRAMS.split_whitespace().any(|p| p == extension)
 }
 
 /// An address the browser can open, or "" when it is not a web address.
@@ -102,7 +111,8 @@ fn fits(todos: &[Value], id: i64, percent: Option<f64>) -> bool {
         return false;
     }
     // Blank items need something left to share.
-    if blanks > 0 { total < 100.0 } else { total <= 100.0 }
+    // Decimals do not add up exactly: 0.2 + 83.9 + 15.9 gives slightly more than 100.
+    if blanks > 0 { total < 100.0 - 1e-9 } else { total <= 100.0 + 1e-9 }
 }
 
 fn check(db: &Connection, name: &str, record: &mut Map<String, Value>) -> Result<()> {

@@ -4,6 +4,9 @@ artifactName: My-Journal-${version}-${arch}.${ext}
 files:
   - out/**
   - package.json
+extraResources:
+  - LICENSE
+  - THIRD-PARTY-NOTICES.txt
 win:
   target: nsis
 nsis:

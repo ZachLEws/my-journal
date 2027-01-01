@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Frequency, Task, Unit } from '../../../shared/types'
 import { FREQUENCIES } from '../../../shared/recurrence'
@@ -15,6 +15,7 @@ export function TaskForm({ initial, onClose }: { initial: Task; onClose: () => v
   const { t } = useTranslation()
   const { act } = useStore()
   const [task, setTask] = useState(initial)
+  const saving = useRef(false)
   const set = (patch: Partial<Task>) => setTask({ ...task, ...patch })
   const { frequency, unit } = task
   const custom = frequency === 'custom'
@@ -49,7 +50,9 @@ export function TaskForm({ initial, onClose }: { initial: Task; onClose: () => v
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (task.name.trim()) void act(api.saveTask({ ...task, name: task.name.trim() })).then(onClose)
+          if (!task.name.trim() || saving.current) return
+          saving.current = true
+          void act(api.saveTask({ ...task, name: task.name.trim() })).then(onClose)
         }}
       >
         <label>

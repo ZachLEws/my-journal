@@ -6,6 +6,7 @@ import { Modal } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
 import { OnlineJournal } from '../../core/sync/OnlineJournal'
 import { sectionName } from '../registry'
+import { About } from './About'
 import { ColorSettings } from './ColorSettings'
 
 export function SettingsSpread({ spread }: { spread: number }) {
@@ -70,6 +71,7 @@ export function SettingsSpread({ spread }: { spread: number }) {
           </div>
           {message && <p>{message}</p>}
           <OnlineJournal />
+          <About />
         </div>
       </Page>
       {confirming && (

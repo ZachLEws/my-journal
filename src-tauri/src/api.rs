@@ -124,7 +124,9 @@ impl Journal {
         for entry in all(db, "SELECT * FROM settings", &[])? {
             let key = entry["key"].as_str().unwrap_or_default().to_string();
             let value = if JSON_SETTINGS.contains(&key.as_str()) {
-                serde_json::from_str(entry["value"].as_str().unwrap_or("null")).map_err(text)?
+                // A damaged setting goes back to its default rather than keeping the journal shut.
+                let Ok(value) = serde_json::from_str(entry["value"].as_str().unwrap_or("null")) else { continue };
+                value
             } else {
                 entry["value"].clone()
             };
@@ -175,7 +177,7 @@ impl Journal {
              start_date AS startDate FROM tasks ORDER BY name",
         )?;
         for task in &mut tasks {
-            task["months"] = serde_json::from_str(task["months"].as_str().unwrap_or("[]")).map_err(text)?;
+            task["months"] = records::list_of(&task["months"]);
         }
         put("tasks", tasks);
         put("completions", query("SELECT task_id AS taskId, date FROM completions")?);
