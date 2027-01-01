@@ -4,7 +4,9 @@ import { addDays, addMonths, daysInMonth, iso, parts, today, weekday } from '../
 import { occurrences, type Occurrence } from '../../../shared/events'
 import { tasksDue } from '../../../shared/recurrence'
 import { PERIOD_COLORS } from '../../../shared/theme'
-import type { Task } from '../../../shared/types'
+import type { Task, Work } from '../../../shared/types'
+import { textOn } from '../../../shared/theme'
+import { workSpread } from '../school/pages'
 import { Page } from '../../core/book/Page'
 import { Icon } from '../../core/icons'
 import { formatDate, monthName, weekdayName } from '../../core/i18n'
@@ -20,7 +22,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i)
 
 export function CalendarSpread() {
   const { t } = useTranslation()
-  const { journal, ui, setUi, act } = useStore()
+  const { journal, ui, setUi, act, go } = useStore()
   const [dayOpen, setDayOpen] = useState<string | null>(null)
   const [editing, setEditing] = useState<Editing | null>(null)
   const [deleting, setDeleting] = useState<Occurrence | null>(null)
@@ -60,8 +62,25 @@ export function CalendarSpread() {
   const periodColor = (task: Task) => journal.settings.periodColors[task.frequency] ?? PERIOD_COLORS[task.frequency]
   const done = new Set(journal.completions.map((c) => `${c.taskId} ${c.date}`))
 
-  /** Everything on a date: events first, then the cleaning tasks that fall due. */
+  const schoolOn = (date: string) => journal.works.filter((w) => w.date === date)
+  const schoolColor = (work: Work) => journal.settings.schoolColors[work.kind]
+  const openWork = (work: Work) => go('school', workSpread(journal, work.id))
+
+  /** Everything on a date: school first, then events, then the cleaning tasks that fall due. */
   const chips = (date: string) => [
+    ...schoolOn(date).map((work) => (
+      <span
+        key={`work${work.id}`}
+        className={`chip school-chip ${work.kind}`}
+        style={{ background: schoolColor(work), color: textOn(schoolColor(work)) }}
+        onClick={(e) => {
+          e.stopPropagation()
+          openWork(work)
+        }}
+      >
+        {work.title}
+      </span>
+    )),
     ...onDay(date).map(({ event }) => (
       <span key={event.id} className="chip" style={{ background: colorOf(journal.categories, event.categoryId) }}>
         {event.time} {event.title}
@@ -88,6 +107,15 @@ export function CalendarSpread() {
           </div>
           <button className="icon" onClick={() => setEditing(o)} aria-label={t('common.edit')}><Icon name="edit" size={16} /></button>
           <button className="icon" onClick={() => remove(o)} aria-label={t('common.delete')}><Icon name="trash" size={16} /></button>
+        </div>
+      ))}
+      {schoolOn(date).map((work) => (
+        <div key={`work${work.id}`} className="agenda-row" style={{ borderColor: schoolColor(work) }}>
+          <div>
+            <strong>{work.title}</strong>
+            <small>{t(`school.${work.kind}`)} · {journal.courses.find((c) => c.id === work.courseId)?.name}</small>
+          </div>
+          <button onClick={() => openWork(work)}>{t('school.openPage')}</button>
         </div>
       ))}
       {tasksDue(journal.tasks, date).map((task) => (

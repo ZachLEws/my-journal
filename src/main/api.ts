@@ -1,7 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { Decoration, Item, JournalApi, JournalEvent, Language, Settings, Task } from '../shared/types'
 import { addDays } from '../shared/dates'
-import { DEFAULT_FURNITURE, DEFAULT_THEME } from '../shared/theme'
+import { DEFAULT_FURNITURE, DEFAULT_SCHOOL, DEFAULT_THEME, tooClose } from '../shared/theme'
+import { createRecords, loadRecords } from './records'
 import { all, run, save, transaction } from './db'
 import * as covers from './covers'
 import { details, search } from './search'
@@ -13,9 +14,14 @@ export interface Host {
   pickImage(): Promise<string | null>
   exportBackup(): Promise<boolean>
   importBackup(): Promise<boolean>
+  /** File dialog; `one` allows a single file. */
+  pickFiles(one?: boolean): Promise<string[]>
+  openFile(path: string): Promise<void>
+  showFile(path: string): void
+  openExternal(url: string): Promise<void>
 }
 
-const JSON_SETTINGS = ['order', 'names', 'views', 'cleaningPeriods', 'theme', 'furniture', 'tabColors', 'periodColors']
+const JSON_SETTINGS = ['order', 'names', 'views', 'cleaningPeriods', 'theme', 'furniture', 'tabColors', 'periodColors', 'schoolColors', 'groups']
 
 export function createApi(db: DatabaseSync, host: Host): JournalApi {
   const remove = (table: string, id: number) => void run(db, `DELETE FROM ${table} WHERE id = ?`, id)
@@ -31,7 +37,8 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
     return {
       tmdbKey: '', bookmarkSide: 'right', order: [], names: {}, views: {},
       cleaningPeriods: old && old !== 'all' ? [old] : [], coverColor: '#e8a6ba',
-      theme: DEFAULT_THEME, furniture: DEFAULT_FURNITURE, tabColors: {}, periodColors: {}, ...kept, language
+      theme: DEFAULT_THEME, furniture: DEFAULT_FURNITURE, tabColors: {}, periodColors: {}, schoolColors: DEFAULT_SCHOOL,
+      groups: [], ...kept, language
     }
   }
 
@@ -69,10 +76,18 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
          start_date AS startDate FROM tasks ORDER BY name`
       ).map((t) => ({ ...t, months: JSON.parse(t.months) })),
       completions: all(db, 'SELECT task_id AS taskId, date FROM completions'),
-      decorations: all<Decoration>(db, 'SELECT kind, content, x, y, w, h, rotation, color, font, size FROM decorations ORDER BY id')
+      decorations: all<Decoration>(db, 'SELECT kind, content, x, y, w, h, rotation, color, font, size FROM decorations ORDER BY id'),
+      ...loadRecords(db)
     }),
 
     setSettings(patch) {
+      if (patch.schoolColors) {
+        const { work, exam } = patch.schoolColors
+        const used = all<{ color: string }>(db, 'SELECT color FROM categories WHERE parent_id IS NULL')
+        if (tooClose(work, exam) || used.some((c) => tooClose(c.color, work) || tooClose(c.color, exam))) {
+          throw new Error('RESERVED_COLOR')
+        }
+      }
       for (const [key, value] of Object.entries(patch)) {
         const text = JSON_SETTINGS.includes(key) ? JSON.stringify(value) : String(value)
         run(db, 'INSERT OR REPLACE INTO settings VALUES (?, ?)', key, text)
@@ -117,7 +132,12 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
       else run(db, 'INSERT OR REPLACE INTO marks VALUES (?, ?, ?)', boardId, date, legendId)
     },
 
-    saveCategory: ({ id, name, color, parentId }) => save(db, 'categories', id, { name, color, parent_id: parentId }),
+    saveCategory({ id, name, color, parentId }) {
+      const { work, exam } = settings().schoolColors
+      // The school colors stay recognisable on the calendar.
+      if (parentId === null && (tooClose(color, work) || tooClose(color, exam))) throw new Error('RESERVED_COLOR')
+      return save(db, 'categories', id, { name, color, parent_id: parentId })
+    },
     deleteCategory(id) {
       transaction(db, () => {
         // Events of a subcategory move up; subcategories of a category go with it.
@@ -171,6 +191,8 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
         }
       })
     },
+
+    ...createRecords(db, host),
 
     exportBackup: host.exportBackup,
     importBackup: host.importBackup

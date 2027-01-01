@@ -1,9 +1,10 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Item, ItemType, Status } from '../../shared/types'
 import { doneYearOf, genresOf, NO_FILTER, yearOf, type Filter } from '../../shared/filter'
 import { sectionName } from '../features/registry'
 import { Page } from './book/Page'
+import { Slider, ViewSwitch } from './Browse'
 import { ItemForm } from './ItemForm'
 import { ItemView } from './ItemView'
 import { emptyItem, itemsOf, visibleItems } from './items'
@@ -21,11 +22,9 @@ export function CollectionSpread<P>({ type, section, spread, paginate, renderPag
   renderPage: (page: P | undefined, open: (id: number) => void, index: number) => ReactNode
 }) {
   const { t } = useTranslation()
-  const { journal, ui, setUi, act, set, go } = useStore()
+  const { journal, ui, setUi, act, go } = useStore()
   const [openId, setOpenId] = useState<number | null>(null)
   const [editing, setEditing] = useState<Item | null>(null)
-  const [position, setPosition] = useState(0)
-  const track = useRef<HTMLDivElement>(null)
 
   const all = itemsOf(type, journal)
   const items = visibleItems(type, journal, ui)
@@ -40,12 +39,6 @@ export function CollectionSpread<P>({ type, section, spread, paginate, renderPag
   }
   const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b))
 
-  const slide = (value: number) => {
-    const element = track.current!
-    element.scrollLeft = (value / 1000) * (element.scrollWidth - element.clientWidth)
-    setPosition(value)
-  }
-
   return (
     <>
       <Page side="left">
@@ -53,20 +46,7 @@ export function CollectionSpread<P>({ type, section, spread, paginate, renderPag
           <h1>{sectionName(section, journal.settings, t)}</h1>
           <div className="row tools">
             <button className="primary" onClick={() => setEditing(emptyItem(type))}>+ {t(`add.${type}`)}</button>
-            <div className="segmented">
-              {(['pages', 'slider'] as const).map((view) => (
-                <button
-                  key={view}
-                  className={(view === 'slider') === slider ? 'active' : ''}
-                  onClick={() => {
-                    void set({ views: { ...journal.settings.views, [section]: view } })
-                    go(section, 0)
-                  }}
-                >
-                  {t(`view.${view}`)}
-                </button>
-              ))}
-            </div>
+            <ViewSwitch section={section} />
           </div>
           <p className="hint">
             {t('filter.count', { shown: items.length, total: all.length })}
@@ -117,19 +97,7 @@ export function CollectionSpread<P>({ type, section, spread, paginate, renderPag
         {!slider && <div className="page-body">{renderPage(pages[spread * 2 + 1], setOpenId, spread * 2 + 1)}</div>}
       </Page>
 
-      {slider && (
-        <>
-          <div className="slider-track" ref={track} onScroll={(e) => {
-            const el = e.currentTarget
-            setPosition((el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth)) * 1000)
-          }}>
-            {(pages.length ? pages : [undefined]).map((page, i) => (
-              <div key={i} className="slide">{renderPage(page, setOpenId, i)}</div>
-            ))}
-          </div>
-          <input className="slider-bar" type="range" min={0} max={1000} value={position} disabled={pages.length <= 2} aria-label={t('view.slider')} onChange={(e) => slide(Number(e.target.value))} />
-        </>
-      )}
+      {slider && <Slider pages={pages} render={(page, i) => renderPage(page, setOpenId, i)} />}
 
       {open && !editing && (
         <ItemView

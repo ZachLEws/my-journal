@@ -7,6 +7,7 @@ import { Icon } from '../../core/icons'
 import { formatDate } from '../../core/i18n'
 import { DeleteButton, Modal } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
+import { tooClose } from '../../../shared/theme'
 import { tree } from './colors'
 
 const SHOWN = 3
@@ -45,6 +46,8 @@ export function Categories({ onOpen }: { onOpen: (occurrence: Occurrence) => voi
   )
 
   const hasSubs = form !== null && journal.categories.some((c) => c.parentId === form.id)
+  const { work, exam } = journal.settings.schoolColors
+  const reserved = form !== null && form.parentId === null && (tooClose(form.color, work) || tooClose(form.color, exam))
 
   return (
     <div className="categories">
@@ -73,7 +76,7 @@ export function Categories({ onOpen }: { onOpen: (occurrence: Occurrence) => voi
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              if (form.name.trim()) void act(api.saveCategory({ ...form, name: form.name.trim() })).then(() => setForm(null))
+              if (form.name.trim() && !reserved) void act(api.saveCategory({ ...form, name: form.name.trim() })).then(() => setForm(null))
             }}
           >
             <label>
@@ -97,12 +100,13 @@ export function Categories({ onOpen }: { onOpen: (occurrence: Occurrence) => voi
                 <input type="color" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
               </label>
             )}
+            {reserved && <p className="warning" role="alert">{t('calendar.reserved')}</p>}
             <div className="actions">
               {form.id > 0 && (
                 <DeleteButton name={form.name} onConfirm={() => void act(api.deleteCategory(form.id)).then(() => setForm(null))} />
               )}
               <button type="button" onClick={() => setForm(null)}>{t('common.cancel')}</button>
-              <button type="submit" className="primary">{t('common.save')}</button>
+              <button type="submit" className="primary" disabled={reserved}>{t('common.save')}</button>
             </div>
           </form>
         </Modal>

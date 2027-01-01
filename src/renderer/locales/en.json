@@ -8,7 +8,13 @@
     "music": "Music",
     "settings": "Settings",
     "cover": "Cover",
-    "index": "Index"
+    "index": "Index",
+    "school": "School",
+    "brain": "Brain dump",
+    "notes": "Random notes",
+    "victories": "Small victories",
+    "memories": "Memories",
+    "meals": "Meals"
   },
   "common": {
     "save": "Save",
@@ -115,7 +121,8 @@
     "categories": "Categories",
     "parent": "Inside",
     "noParent": "Nothing (main category)",
-    "newSub": "Add a subcategory to {{name}}"
+    "newSub": "Add a subcategory to {{name}}",
+    "reserved": "This color is kept for school work and exams. Please choose another one."
   },
   "cleaning": {
     "addTask": "Add a task",
@@ -174,12 +181,16 @@
     "furniture": "Furniture",
     "periods": "Cleaning on the calendar",
     "resetColors": "Back to the original colors",
-    "coverColorHelp": "The cover color is changed on the cover, with Decorate."
+    "coverColorHelp": "The cover color is changed on the cover, with Decorate.",
+    "schoolColors": "School on the calendar",
+    "schoolColorsHelp": "These two colors are kept for school: categories cannot use them.",
+    "colorTaken": "That color is already used by a category or by the other school color."
   },
   "bookmarks": {
     "label": "Bookmarks",
     "name": "Bookmark name",
-    "rename": "Rename this bookmark"
+    "rename": "Rename this bookmark",
+    "renameGroup": "Rename this group"
   },
   "book": {
     "previous": "Previous page",
@@ -292,5 +303,106 @@
     "maximize": "Make bigger or smaller",
     "close": "Close the journal",
     "resize": "Drag to resize"
+  },
+  "group": {
+    "planning": "Planning",
+    "school": "School",
+    "collections": "Collections",
+    "writing": "Writing"
+  },
+  "school": {
+    "work": "Work",
+    "exam": "Exam",
+    "addCourse": "Add a course",
+    "editCourse": "Edit course",
+    "noCourse": "Start with a course, then add its work and exams.",
+    "course": "Course",
+    "add_work": "Add work",
+    "add_exam": "Add an exam",
+    "edit_work": "Edit work",
+    "edit_exam": "Edit exam",
+    "date_work": "Due date",
+    "date_exam": "Exam date",
+    "subject": "Exam subject",
+    "back": "All courses",
+    "openPage": "Open its page",
+    "addLink": "Add a link",
+    "editLink": "Edit link",
+    "address": "Web address",
+    "badAddress": "Enter a web address.",
+    "role_instructions": "Instructions",
+    "role_work": "Work documents",
+    "role_revision": "Revision documents",
+    "role_idea": "Files",
+    "addFile": "Add a file",
+    "editFile": "Edit document",
+    "changeFile": "Choose another file",
+    "locate": "Locate it",
+    "file_missing": "This file is no longer there.",
+    "file_shown": "This is a program, so it was only shown in its folder.",
+    "progress": "Progress",
+    "task": "To-do",
+    "newTask": "Something to do…",
+    "share": "Percentage (optional)",
+    "add": "Add",
+    "over100": "The total cannot go over 100%.",
+    "scaled": "Your percentages add up to less than 100, so they are scaled up.",
+    "ideas": "Idea block"
+  },
+  "brain": {
+    "placeholder": "Write whatever is on your mind…",
+    "add": "Add",
+    "edit": "Edit text",
+    "text": "Text",
+    "uncategorized": "No category"
+  },
+  "meals": {
+    "add": "Add a meal",
+    "edit": "Edit meal",
+    "mealType": "Meal",
+    "anyType": "Any meal",
+    "ingredients": "Ingredients",
+    "recipe": "Recipe",
+    "link": "Recipe link",
+    "openRecipe": "Open the recipe",
+    "zoom": "Zoom",
+    "dragHint": "Drag the picture to place it.",
+    "search": "Search name, ingredients, recipe, year…",
+    "type": {
+      "breakfast": "Breakfast",
+      "snackAm": "Snack AM",
+      "lunch": "Lunch",
+      "snackPm": "Snack PM",
+      "dinner": "Dinner",
+      "snackNight": "Snack night"
+    },
+    "status": {
+      "want": "Want to try",
+      "done": "Eaten"
+    }
+  },
+  "victories": {
+    "prompt": "What went well, even a little?",
+    "placeholder": "I did it…",
+    "add": "Put it in the jar",
+    "jar": "The jar",
+    "count_one": "{{count}} star",
+    "count_other": "{{count}} stars",
+    "edit": "Edit victory",
+    "details": "More about it"
+  },
+  "memories": {
+    "add": "Add a memory",
+    "edit": "Edit memory",
+    "caption": "Caption",
+    "story": "The story",
+    "picture": "Add a picture"
+  },
+  "notes": {
+    "add": "New note",
+    "note": "Note",
+    "text": "Note text",
+    "placeholder": "Write here…",
+    "move": "Drag to move"
   }
 }

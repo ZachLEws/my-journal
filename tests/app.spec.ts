@@ -1,4 +1,4 @@
-import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
+﻿import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -18,14 +18,20 @@ async function launch(still = true) {
   await page.locator('.bookmarks').waitFor()
 }
 const tab = (id: string) => page.locator(`.bookmarks [data-section=${id}]`)
+const GROUPS: Record<string, string> = {
+  calendar: 'planning', mood: 'planning', cleaning: 'planning', cinema: 'collections', library: 'collections', music: 'collections'
+}
 const go = async (id: string) => {
+  // Sections of a group only show once the group is open.
+  if (GROUPS[id] && !(await tab(id).isVisible())) await page.locator(`.bookmarks [data-group=${GROUPS[id]}]`).click()
   await tab(id).click()
   await expect(spread()).toHaveAttribute('data-section', id)
 }
 const spread = () => page.locator('.book > .spread')
 const button = (name: string) => page.getByRole('button', { name, exact: true })
 const dialog = () => page.locator('dialog').last()
-const order = () => page.locator('.bookmarks ul:first-child [data-section]').evaluateAll((list) => list.map((e) => (e as HTMLElement).dataset.section))
+const groups = () => page.locator('.bookmarks [data-group]').evaluateAll((list) => list.map((e) => (e as HTMLElement).dataset.group))
+const subOrder = () => page.locator('.bookmarks .sub-row [data-section]').evaluateAll((list) => list.map((e) => (e as HTMLElement).dataset.section))
 const shot = async (name: string) => {
   if (shots) await page.screenshot({ path: join(shots, `${name}.png`) })
 }
@@ -34,7 +40,7 @@ test.beforeAll(async () => {
   await launch()
   await go('settings')
   await button('English').click()
-  await expect(tab('library')).toHaveText('Library')
+  await expect(tab('settings')).toHaveText('Settings')
 })
 test.afterAll(async () => {
   await app.close()
@@ -146,7 +152,7 @@ test('calendar: mood color, subcategories and repeating events', async () => {
   await dialog().getByLabel('Name').fill('Sleep')
   await button('Save').click()
   await expect(page.locator('.page-title h1').first()).toHaveText('Sleep')
-  await page.locator('.sub-tabs button', { hasText: 'Mood' }).click()
+  await page.locator('.sub-tabs.boards button', { hasText: 'Mood' }).click()
   await expect(page.locator('.page-title h1').first()).toHaveText('Mood / Humeur')
 
   await go('calendar')
@@ -249,9 +255,9 @@ test('colors can be changed and reset', async () => {
   await button('Choose your colors').click()
   await expect(spread()).toHaveAttribute('data-spread', '1')
   await page.getByLabel('Paper').fill('#e6f0ff')
-  await page.getByLabel('Music').fill('#224466')
+  await page.getByLabel('Index').fill('#224466')
   await expect(spread()).toHaveCSS('background-color', 'rgb(230, 240, 255)')
-  await expect(tab('music').locator('..')).toHaveCSS('background-color', 'rgb(34, 68, 102)')
+  await expect(tab('index').locator('..')).toHaveCSS('background-color', 'rgb(34, 68, 102)')
   await shot('colors')
   await button('Back to the original colors').click()
   await expect(spread()).toHaveCSS('background-color', 'rgb(253, 238, 241)')
@@ -264,10 +270,10 @@ test('the window can be moved, and lets clicks through where nothing is drawn', 
   })
   const ignoring = () => app.evaluate(() => (globalThis as any).ignoring)
   // Between the last bookmark and the settings one there is only desktop.
-  const music = (await tab('music').boundingBox())!
-  await page.mouse.move(music.x + music.width / 2, music.y + music.height + 90)
+  const settings = (await tab('settings').boundingBox())!
+  await page.mouse.move(settings.x + settings.width / 2, settings.y - 90)
   await expect.poll(ignoring).toBe(true)
-  await page.mouse.move(music.x + music.width / 2, music.y + music.height / 2)
+  await page.mouse.move(settings.x + settings.width / 2, settings.y + settings.height / 2)
   await expect.poll(ignoring).toBe(false)
 
   const place = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds())
@@ -301,9 +307,11 @@ test('the window has its own buttons and can be resized', async () => {
 })
 
 test('bookmarks move, change name and side, and French is kept after a restart', async () => {
-  await tab('music').dragTo(tab('calendar'))
-  await expect.poll(order).toEqual(['cover', 'index', 'music', 'calendar', 'mood', 'cleaning', 'cinema', 'library'])
   await go('library')
+  await tab('music').dragTo(tab('cinema'))
+  await expect.poll(subOrder).toEqual(['music', 'cinema', 'library', 'meals'])
+  await page.locator('.bookmarks [data-group=collections]').dragTo(page.locator('.bookmarks [data-group=planning]'))
+  await expect.poll(groups).toEqual(['collections', 'planning', 'school', 'writing'])
   await button('Rename this bookmark').click()
   await page.getByLabel('Bookmark name').fill('My books')
   await page.keyboard.press('Enter')
@@ -311,15 +319,20 @@ test('bookmarks move, change name and side, and French is kept after a restart',
   await go('settings')
   await button('On the left').click()
   await button('Français').click()
-  await expect(tab('calendar')).toHaveText('Calendrier')
+  await expect(tab('settings')).toHaveText(/glages/)
   await shot('settings')
 
   await app.close()
   await launch(false)
-  expect((await order())[2]).toBe('music')
+  await expect(page.locator('.cover-page')).toBeVisible()
+  expect((await groups())[0]).toBe('collections')
+  await go('library')
+  expect((await subOrder())[0]).toBe('music')
   await expect(tab('library')).toHaveText('My books')
   const book = (await page.locator('.book').boundingBox())!
   expect((await tab('library').boundingBox())!.x).toBeLessThan(book.x + book.width / 2)
+  await go('cover')
+  await expect(page.locator('.flip')).toHaveCount(0)
   await expect(page.locator('.decoration', { hasText: 'Mine' })).toBeVisible()
   await shot('cover-left')
 

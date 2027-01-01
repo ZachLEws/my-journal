@@ -14,10 +14,16 @@ import { emptyItem } from '../src/renderer/core/items'
 let dir: string
 let db: ReturnType<typeof openDatabase>
 
+let picked: string[] = []
+let opened: string[] = []
+let shown: string[] = []
+
 const api = () =>
   createApi(db, {
     coverDir: dir, locale: 'fr-CA', pickImage: async () => null,
-    exportBackup: async () => false, importBackup: async () => false
+    exportBackup: async () => false, importBackup: async () => false,
+    pickFiles: async () => picked, openFile: async (path) => void opened.push(path), showFile: (path) => void shown.push(path),
+    openExternal: async (url) => void opened.push(url)
   })
 
 beforeEach(() => {

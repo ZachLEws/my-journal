@@ -51,6 +51,16 @@ function start() {
       })
       return result.filePaths[0] ?? null
     },
+    async pickFiles(one) {
+      const result = await dialog.showOpenDialog(window!, { properties: one ? ['openFile'] : ['openFile', 'multiSelections'] })
+      return result.filePaths
+    },
+    async openFile(path) {
+      const problem = await shell.openPath(path)
+      if (problem) shell.showItemInFolder(path)
+    },
+    showFile: (path) => shell.showItemInFolder(path),
+    openExternal: (url) => shell.openExternal(url),
     async exportBackup() {
       const { filePath } = await dialog.showSaveDialog(window!, { defaultPath: 'my-journal-backup.json', filters })
       if (!filePath) return false

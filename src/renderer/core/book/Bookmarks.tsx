@@ -1,31 +1,71 @@
 import { useState, type CSSProperties, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Board } from '../../../shared/types'
-import { useStore } from '../store'
+import type { Board, Group } from '../../../shared/types'
 import { tabShade, textOn } from '../../../shared/theme'
+import { useStore } from '../store'
 import { Icon } from '../icons'
 import { BoardForm } from '../../features/mood/BoardForm'
-import { SECTIONS, sectionName, sectionOrder } from '../../features/registry'
+import { groupKey, groupLayout, groupName } from '../../features/groups'
+import { sectionName } from '../../features/registry'
+
+type Dragged = { type: 'group' | 'section'; id: string }
 
 export function Bookmarks({ current }: { current: string }) {
   const { t } = useTranslation()
   const { journal, ui, setUi, set, go } = useStore()
   const [renaming, setRenaming] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
-  const [dragged, setDragged] = useState<string | null>(null)
+  const [dragged, setDragged] = useState<Dragged | null>(null)
   const [form, setForm] = useState<Board | null>(null)
-  const order = sectionOrder(journal.settings)
-  const names = journal.settings.names
+  const { settings } = journal
+  const groups = groupLayout(settings)
+  const names = settings.names
   const shownBoard = ui.mood.board ?? journal.boards.find((b) => b.isCalendar)?.id ?? journal.boards[0]?.id
 
-  const drop = (target: string) => {
-    if (!dragged || dragged === target) return
-    const next = order.filter((id) => id !== dragged)
-    // Moving down lands after the target, moving up lands before it.
-    next.splice(next.indexOf(target) + (order.indexOf(dragged) < order.indexOf(target) ? 1 : 0), 0, dragged)
-    setDragged(null)
-    void set({ order: next })
+  const save = (next: Group[]) => void set({ groups: next })
+
+  /** Drops on a main bookmark: a group changes place, a section joins it. */
+  const dropOnGroup = (target: Group) => {
+    if (!dragged) return
+    if (dragged.type === 'group') {
+      if (dragged.id === target.id) return
+      const moved = groups.find((g) => g.id === dragged.id)!
+      const next = groups.filter((g) => g !== moved)
+      // Moving down lands after the target, moving up lands before it.
+      next.splice(next.indexOf(target) + (groups.indexOf(moved) < groups.indexOf(target) ? 1 : 0), 0, moved)
+      save(next)
+    } else if (!target.sections.includes(dragged.id)) {
+      save(groups.map((g) => ({ id: g.id, sections: g === target ? [...g.sections, dragged.id] : g.sections.filter((s) => s !== dragged.id) })))
+    }
   }
+
+  /** Drops on a section inside a group: the dragged section takes that place. */
+  const dropOnSection = (target: Group, section: string) => {
+    if (dragged?.type !== 'section' || dragged.id === section) return
+    const down = target.sections.indexOf(dragged.id) >= 0 && target.sections.indexOf(dragged.id) < target.sections.indexOf(section)
+    save(groups.map((g) => {
+      const sections = g.sections.filter((s) => s !== dragged.id)
+      if (g === target) sections.splice(sections.indexOf(section) + (down ? 1 : 0), 0, dragged.id)
+      return { id: g.id, sections }
+    }))
+  }
+
+  const draggable = (item: Dragged | null, drop: () => void) => ({
+    draggable: item !== null,
+    onDragStart: (e: DragEvent) => {
+      e.stopPropagation()
+      e.dataTransfer.effectAllowed = 'move'
+      setDragged(item)
+    },
+    onDragOver: (e: DragEvent) => dragged && e.preventDefault(),
+    onDrop: (e: DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      drop()
+      setDragged(null)
+    },
+    onDragEnd: () => setDragged(null)
+  })
 
   const rename = () => {
     const next = { ...names }
@@ -35,86 +75,133 @@ export function Bookmarks({ current }: { current: string }) {
     void set({ names: next })
   }
 
-  const tab = (id: string, index: number, movable: boolean) => {
-    const label = sectionName(id, journal.settings, t)
-    const color = journal.settings.tabColors[id] ?? tabShade(journal.settings.theme, index)
+  const renameBox = (placeholder: string) => (
+    <input
+      autoFocus
+      value={draft}
+      aria-label={t('bookmarks.name')}
+      placeholder={placeholder}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={rename}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') rename()
+        if (e.key === 'Escape') setRenaming(null)
+      }}
+    />
+  )
+
+  const pencil = (key: string, label = t('bookmarks.rename')) => (
+    <button
+      className="tab-rename"
+      aria-label={label}
+      onClick={() => {
+        setDraft(names[key] ?? '')
+        setRenaming(key)
+      }}
+    >
+      <Icon name="edit" size={14} />
+    </button>
+  )
+
+  const paint = (key: string, index: number) => {
+    const color = settings.tabColors[key] ?? tabShade(settings.theme, index)
+    return { '--tab': color, '--tab-ink': textOn(color) } as CSSProperties
+  }
+
+  const boards = () => (
+    <ul className="sub-tabs boards">
+      {journal.boards.map((b) => (
+        <li key={b.id}>
+          <button className={b.id === shownBoard ? 'active' : ''} onClick={() => setUi((u) => ({ ...u, mood: { ...u.mood, board: b.id } }))}>
+            {b.name}
+          </button>
+        </li>
+      ))}
+      <li>
+        <button onClick={() => setForm({ id: 0, name: '', isCalendar: false })}>+ {t('mood.newBoard')}</button>
+      </li>
+    </ul>
+  )
+
+  /** A main bookmark: cover, index, settings, or a group. */
+  const main = ({ key, section, label, icon, index, group }: {
+    key: string
+    section: string
+    label: string
+    icon: string
+    index: number
+    group?: Group
+  }) => {
+    const single = !group || group.sections.length === 1
+    const active = group ? group.sections.includes(current) : current === section
     return (
-      <li key={id} className={`tab ${current === id ? 'active' : ''}`} style={{ '--tab': color, '--tab-ink': textOn(color) } as CSSProperties}>
-        {renaming === id ? (
-          <input
-            autoFocus
-            value={draft}
-            aria-label={t('bookmarks.name')}
-            placeholder={t(`nav.${id}`)}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={rename}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') rename()
-              if (e.key === 'Escape') setRenaming(null)
-            }}
-          />
+      <li key={group?.id ?? key} className={`tab ${active ? 'active' : ''}`} style={paint(key, index)}>
+        {renaming === key ? (
+          renameBox(label)
         ) : (
-          <div
-            className="tab-row"
-            draggable={movable}
-            onDragStart={(e: DragEvent) => {
-              e.dataTransfer.effectAllowed = 'move'
-              setDragged(id)
-            }}
-            onDragOver={(e) => movable && dragged && e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault()
-              drop(id)
-            }}
-            onDragEnd={() => setDragged(null)}
-          >
-            <button className="tab-main" data-section={id} title={label} onClick={() => go(id)}>
-              <Icon name={id} />
+          <div className="tab-row" {...(group ? draggable({ type: 'group', id: group.id }, () => dropOnGroup(group)) : {})}>
+            <button
+              className="tab-main"
+              data-section={single ? section : undefined}
+              data-group={group?.id}
+              title={label}
+              onClick={() => section && go(section)}
+            >
+              <Icon name={icon} />
               <span>{label}</span>
             </button>
-            {current === id && id !== 'cover' && (
-              <button
-                className="tab-rename"
-                aria-label={t('bookmarks.rename')}
-                onClick={() => {
-                  setDraft(names[id] ?? '')
-                  setRenaming(id)
-                }}
-              >
-                <Icon name="edit" size={14} />
-              </button>
-            )}
+            {active && section !== 'cover' && (single ? pencil(key) : pencil(key, t('bookmarks.renameGroup')))}
           </div>
         )}
-        {id === 'mood' && current === 'mood' && (
+        {active && single && section === 'mood' && boards()}
+        {active && !single && (
           <ul className="sub-tabs">
-            {journal.boards.map((b) => (
-              <li key={b.id}>
-                <button
-                  className={b.id === shownBoard ? 'active' : ''}
-                  onClick={() => setUi((u) => ({ ...u, mood: { ...u.mood, board: b.id } }))}
-                >
-                  {b.name}
-                </button>
+            {group.sections.map((id) => (
+              <li key={id}>
+                {renaming === id ? (
+                  renameBox(t(`nav.${id}`))
+                ) : (
+                  <div
+                    className={`sub-row ${current === id ? 'active' : ''}`}
+                    style={settings.tabColors[id] ? paint(id, index) : undefined}
+                    {...draggable({ type: 'section', id }, () => dropOnSection(group, id))}
+                  >
+                    <button data-section={id} title={sectionName(id, settings, t)} onClick={() => go(id)}>
+                      <Icon name={id} size={14} />
+                      <span>{sectionName(id, settings, t)}</span>
+                    </button>
+                    {current === id && pencil(id)}
+                  </div>
+                )}
+                {current === id && id === 'mood' && boards()}
               </li>
             ))}
-            <li>
-              <button onClick={() => setForm({ id: 0, name: '', isCalendar: false })}>+ {t('mood.newBoard')}</button>
-            </li>
           </ul>
         )}
       </li>
     )
   }
 
+  const fixed = (id: string, index: number) =>
+    main({ key: id, section: id, label: sectionName(id, settings, t), icon: id, index })
+
   return (
     <nav className="bookmarks" aria-label={t('bookmarks.label')}>
       <ul>
-        {tab('cover', 0, false)}
-        {tab('index', 1, false)}
-        {order.map((id, i) => tab(id, i + 2, true))}
+        {fixed('cover', 0)}
+        {fixed('index', 1)}
+        {groups.map((group, i) =>
+          main({
+            key: groupKey(group),
+            section: group.sections[0] ?? '',
+            label: groupName(group, settings, t),
+            icon: group.sections.length === 1 ? group.sections[0] : group.id,
+            index: i + 2,
+            group
+          })
+        )}
       </ul>
-      <ul className="bottom">{tab('settings', 3, false)}</ul>
+      <ul className="bottom">{fixed('settings', 3)}</ul>
       {form && (
         <BoardForm
           initial={form}
@@ -128,5 +215,3 @@ export function Bookmarks({ current }: { current: string }) {
     </nav>
   )
 }
-
-export const hasSection = (id: string) => id === 'cover' || SECTIONS.some((s) => s.id === id)

@@ -8,7 +8,8 @@ import { FIX_DATES, MIGRATIONS } from './migrations'
 // Parents come before children so foreign keys hold while restoring.
 const TABLES = [
   'settings', 'items', 'boards', 'legend', 'marks', 'categories', 'events', 'event_exceptions', 'tasks', 'completions',
-  'decorations'
+  'decorations', 'courses', 'works', 'todos', 'documents', 'links', 'thought_categories', 'thoughts', 'victories',
+  'memories', 'meals', 'notes'
 ]
 const SECRET = 'tmdbKey'
 

@@ -5,7 +5,8 @@ import { Page } from '../../core/book/Page'
 import { formatDate } from '../../core/i18n'
 import { itemsOf } from '../../core/items'
 import { useStore } from '../../core/store'
-import { SECTIONS, sectionName, sectionOrder } from '../registry'
+import { SECTIONS, sectionName } from '../registry'
+import { groupLayout, groupName } from '../groups'
 
 export function IndexSpread() {
   const { t } = useTranslation()
@@ -13,11 +14,41 @@ export function IndexSpread() {
 
   // The index itself is pages 1 and 2.
   let page = 3
-  const rows = [...sectionOrder(journal.settings), 'settings'].map((id) => {
-    const row = { id, page }
+  const row = (id: string) => {
+    const start = page
     page += 2 * SECTIONS.find((s) => s.id === id)!.spreads(journal, ui)
-    return row
-  })
+    return { id, page: start }
+  }
+  const groups = groupLayout(journal.settings)
+    .filter((g) => g.sections.length)
+    .map((group) => ({ group, rows: group.sections.map(row) }))
+  const last = row('settings')
+
+  const line = ({ id, page }: { id: string; page: number }) => (
+    <li key={id}>
+      <button onClick={() => go(id)}>
+        <span>{sectionName(id, journal.settings, t)}</span>
+        <i />
+        <b>{page}</b>
+      </button>
+      {id === 'mood' && (
+        <ul>
+          {journal.boards.map((b) => (
+            <li key={b.id}>
+              <button
+                onClick={() => {
+                  setUi((u) => ({ ...u, mood: { ...u.mood, board: b.id } }))
+                  go('mood')
+                }}
+              >
+                {b.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  )
   const next = upcoming(journal.events, journal.exceptions, today()).slice(0, 6)
 
   return (
@@ -26,31 +57,17 @@ export function IndexSpread() {
         <header className="page-title"><h1>{sectionName('index', journal.settings, t)}</h1></header>
         <div className="page-body">
           <ol className="contents">
-            {rows.map((row) => (
-              <li key={row.id}>
-                <button onClick={() => go(row.id)}>
-                  <span>{sectionName(row.id, journal.settings, t)}</span>
-                  <i />
-                  <b>{row.page}</b>
-                </button>
-                {row.id === 'mood' && (
-                  <ul>
-                    {journal.boards.map((b) => (
-                      <li key={b.id}>
-                        <button
-                          onClick={() => {
-                            setUi((u) => ({ ...u, mood: { ...u.mood, board: b.id } }))
-                            go('mood')
-                          }}
-                        >
-                          {b.name}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
+            {groups.map(({ group, rows }) =>
+              rows.length === 1 ? (
+                line(rows[0])
+              ) : (
+                <li key={group.id} className="contents-group">
+                  <h3>{groupName(group, journal.settings, t)}</h3>
+                  <ol className="contents">{rows.map(line)}</ol>
+                </li>
+              )
+            )}
+            {line(last)}
           </ol>
         </div>
       </Page>

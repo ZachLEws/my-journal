@@ -1,4 +1,4 @@
-import type { Frequency, Furniture, Theme } from './types'
+import type { Frequency, Furniture, SchoolColors, Theme } from './types'
 
 export const DEFAULT_THEME: Theme = { paper: '#fdeef1', accent: '#b8466a', binding: '#a8516e', ink: '#4a2a36' }
 export const DEFAULT_FURNITURE: Furniture = { bookcase: '#b9788a', film: '#3d222c' }
@@ -25,3 +25,11 @@ export function textOn(background: string) {
 const TAB_SHADES = [0.6, 0.4, 0.75, 0.28]
 /** A bookmark without a color of its own takes a shade of the accent. */
 export const tabShade = (theme: Theme, index: number) => mix(theme.accent, theme.paper, TAB_SHADES[index % TAB_SHADES.length])
+
+export const DEFAULT_SCHOOL: SchoolColors = { work: '#4a6fb5', exam: '#c0392b' }
+
+/** Colors a person could not tell apart. */
+export function tooClose(a: string, b: string) {
+  const other = channels(b)
+  return Math.hypot(...channels(a).map((v, i) => v - other[i])) < 45
+}

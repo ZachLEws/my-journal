@@ -26,11 +26,14 @@ export async function download(dir: string, url: string) {
   return name
 }
 
-/** Pictures used by items and by the cover page. */
+/** Every picture the journal shows. */
 export const usedImages = (db: DatabaseSync) =>
   all<{ name: string }>(
     db,
-    "SELECT cover AS name FROM items WHERE cover != '' UNION SELECT content FROM decorations WHERE kind = 'image'"
+    `SELECT cover AS name FROM items WHERE cover != ''
+     UNION SELECT content FROM decorations WHERE kind = 'image'
+     UNION SELECT picture FROM meals WHERE picture != ''
+     UNION SELECT value FROM memories, json_each(memories.pictures)`
   ).map((r) => r.name)
 
 /** Deletes covers that no item uses any more (replaced, deleted or never saved). */

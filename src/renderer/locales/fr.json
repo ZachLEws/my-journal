@@ -8,7 +8,13 @@
     "music": "Musique",
     "settings": "Réglages",
     "cover": "Couverture",
-    "index": "Sommaire"
+    "index": "Sommaire",
+    "school": "École",
+    "brain": "Vide-tête",
+    "notes": "Notes en vrac",
+    "victories": "Petites victoires",
+    "memories": "Souvenirs",
+    "meals": "Repas"
   },
   "common": {
     "save": "Enregistrer",
@@ -115,7 +121,8 @@
     "categories": "Catégories",
     "parent": "Dans",
     "noParent": "Rien (catégorie principale)",
-    "newSub": "Ajouter une sous-catégorie à {{name}}"
+    "newSub": "Ajouter une sous-catégorie à {{name}}",
+    "reserved": "Cette couleur est réservée aux travaux et aux examens. Choisissez-en une autre."
   },
   "cleaning": {
     "addTask": "Ajouter une tâche",
@@ -174,12 +181,16 @@
     "furniture": "Meubles",
     "periods": "Ménage dans le calendrier",
     "resetColors": "Revenir aux couleurs d'origine",
-    "coverColorHelp": "La couleur de la couverture se change sur la couverture, avec Décorer."
+    "coverColorHelp": "La couleur de la couverture se change sur la couverture, avec Décorer.",
+    "schoolColors": "École dans le calendrier",
+    "schoolColorsHelp": "Ces deux couleurs sont réservées à l'école : les catégories ne peuvent pas les utiliser.",
+    "colorTaken": "Cette couleur est déjà prise par une catégorie ou par l'autre couleur d'école."
   },
   "bookmarks": {
     "label": "Signets",
     "name": "Nom du signet",
-    "rename": "Renommer ce signet"
+    "rename": "Renommer ce signet",
+    "renameGroup": "Renommer ce groupe"
   },
   "book": {
     "previous": "Page précédente",
@@ -292,5 +303,106 @@
     "maximize": "Agrandir ou rétrécir",
     "close": "Fermer le journal",
     "resize": "Glisser pour redimensionner"
+  },
+  "group": {
+    "planning": "Organisation",
+    "school": "École",
+    "collections": "Collections",
+    "writing": "Écriture"
+  },
+  "school": {
+    "work": "Travail",
+    "exam": "Examen",
+    "addCourse": "Ajouter un cours",
+    "editCourse": "Modifier le cours",
+    "noCourse": "Commencez par un cours, puis ajoutez ses travaux et ses examens.",
+    "course": "Cours",
+    "add_work": "Ajouter un travail",
+    "add_exam": "Ajouter un examen",
+    "edit_work": "Modifier le travail",
+    "edit_exam": "Modifier l'examen",
+    "date_work": "Date de remise",
+    "date_exam": "Date de l'examen",
+    "subject": "Matière de l'examen",
+    "back": "Tous les cours",
+    "openPage": "Ouvrir sa page",
+    "addLink": "Ajouter un lien",
+    "editLink": "Modifier le lien",
+    "address": "Adresse web",
+    "badAddress": "Entrez une adresse web.",
+    "role_instructions": "Consignes",
+    "role_work": "Documents de travail",
+    "role_revision": "Documents de révision",
+    "role_idea": "Fichiers",
+    "addFile": "Ajouter un fichier",
+    "editFile": "Modifier le document",
+    "changeFile": "Choisir un autre fichier",
+    "locate": "Le retrouver",
+    "file_missing": "Ce fichier n'est plus là.",
+    "file_shown": "C'est un programme : il est seulement montré dans son dossier.",
+    "progress": "Progression",
+    "task": "Tâche",
+    "newTask": "Quelque chose à faire…",
+    "share": "Pourcentage (facultatif)",
+    "add": "Ajouter",
+    "over100": "Le total ne peut pas dépasser 100 %.",
+    "scaled": "Vos pourcentages font moins de 100 : ils sont ajustés.",
+    "ideas": "Bloc à idées"
+  },
+  "brain": {
+    "placeholder": "Écrivez ce qui vous passe par la tête…",
+    "add": "Ajouter",
+    "edit": "Modifier le texte",
+    "text": "Texte",
+    "uncategorized": "Sans catégorie"
+  },
+  "meals": {
+    "add": "Ajouter un repas",
+    "edit": "Modifier le repas",
+    "mealType": "Repas",
+    "anyType": "Tous les repas",
+    "ingredients": "Ingrédients",
+    "recipe": "Recette",
+    "link": "Lien de la recette",
+    "openRecipe": "Ouvrir la recette",
+    "zoom": "Zoom",
+    "dragHint": "Faites glisser l'image pour la placer.",
+    "search": "Chercher nom, ingrédients, recette, année…",
+    "type": {
+      "breakfast": "Déjeuner",
+      "snackAm": "Collation AM",
+      "lunch": "Dîner",
+      "snackPm": "Collation PM",
+      "dinner": "Souper",
+      "snackNight": "Collation de soirée"
+    },
+    "status": {
+      "want": "À essayer",
+      "done": "Mangé"
+    }
+  },
+  "victories": {
+    "prompt": "Qu'est-ce qui a bien été, même un peu ?",
+    "placeholder": "J'ai réussi…",
+    "add": "Mettre dans le bocal",
+    "jar": "Le bocal",
+    "count_one": "{{count}} étoile",
+    "count_other": "{{count}} étoiles",
+    "edit": "Modifier la victoire",
+    "details": "En détail"
+  },
+  "memories": {
+    "add": "Ajouter un souvenir",
+    "edit": "Modifier le souvenir",
+    "caption": "Légende",
+    "story": "L'histoire",
+    "picture": "Ajouter une photo"
+  },
+  "notes": {
+    "add": "Nouvelle note",
+    "note": "Note",
+    "text": "Texte de la note",
+    "placeholder": "Écrivez ici…",
+    "move": "Glisser pour déplacer"
   }
 }

@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FREQUENCIES } from '../../../shared/recurrence'
-import { DEFAULT_FURNITURE, DEFAULT_THEME, PERIOD_COLORS, tabShade } from '../../../shared/theme'
+import { DEFAULT_FURNITURE, DEFAULT_THEME, DEFAULT_SCHOOL, PERIOD_COLORS, tabShade, tooClose } from '../../../shared/theme'
+import { groupKey, groupLayout, groupName } from '../groups'
 import { Page } from '../../core/book/Page'
 import { useStore } from '../../core/store'
-import { bookOrder, sectionName } from '../registry'
+import { sectionName } from '../registry'
 
 function Color({ label, value, onChange }: { label: string; value: string; onChange: (color: string) => void }) {
   return (
@@ -18,7 +20,30 @@ export function ColorSettings() {
   const { t } = useTranslation()
   const { journal, set, go } = useStore()
   const { settings } = journal
-  const { theme, furniture, tabColors, periodColors } = settings
+  const { theme, furniture, tabColors, periodColors, schoolColors } = settings
+  const [refused, setRefused] = useState(false)
+
+  const setSchool = (key: 'work' | 'exam', color: string) => {
+    const next = { ...schoolColors, [key]: color }
+    const used = journal.categories.filter((c) => c.parentId === null)
+    const clash = tooClose(next.work, next.exam) || used.some((c) => tooClose(c.color, color))
+    setRefused(clash)
+    if (!clash) void set({ schoolColors: next })
+  }
+
+  // Every bookmark that can have a color: the main ones, and the sections under them.
+  const groups = groupLayout(settings)
+  const bookmarks = [
+    ...['cover', 'index'].map((id, i) => ({ key: id, label: sectionName(id, settings, t), shade: tabShade(theme, i) })),
+    ...groups.map((g, i) => ({ key: groupKey(g), label: groupName(g, settings, t), shade: tabShade(theme, i + 2) })),
+    // A section inside a group takes the group's color until it has its own.
+    ...groups.flatMap((g, i) =>
+      g.sections.length > 1
+        ? g.sections.map((id) => ({ key: id, label: sectionName(id, settings, t), shade: tabColors[groupKey(g)] ?? tabShade(theme, i + 2) }))
+        : []
+    ),
+    { key: 'settings', label: sectionName('settings', settings, t), shade: tabShade(theme, 3) }
+  ]
 
   return (
     <>
@@ -41,8 +66,22 @@ export function ColorSettings() {
               <Color key={key} label={t(`color.${key}`)} value={furniture[key]} onChange={(c) => void set({ furniture: { ...furniture, [key]: c } })} />
             ))}
           </div>
+          <h2>{t('settings.schoolColors')}</h2>
+          <div className="colors">
+            {(['work', 'exam'] as const).map((key) => (
+              <Color key={key} label={t(`school.${key}`)} value={schoolColors[key]} onChange={(c) => setSchool(key, c)} />
+            ))}
+          </div>
+          <p className="hint">{t('settings.schoolColorsHelp')}</p>
+          {refused && <p className="warning" role="alert">{t('settings.colorTaken')}</p>}
           <p>
-            <button onClick={() => void set({ theme: DEFAULT_THEME, furniture: DEFAULT_FURNITURE, tabColors: {}, periodColors: {} })}>
+            <button
+              onClick={() => {
+                const taken = journal.categories.some((c) => c.parentId === null && Object.values(DEFAULT_SCHOOL).some((d) => tooClose(c.color, d)))
+                setRefused(taken)
+                void set({ theme: DEFAULT_THEME, furniture: DEFAULT_FURNITURE, tabColors: {}, periodColors: {}, ...(taken ? {} : { schoolColors: DEFAULT_SCHOOL }) })
+              }}
+            >
               {t('settings.resetColors')}
             </button>
           </p>
@@ -52,16 +91,10 @@ export function ColorSettings() {
         <header className="page-title">
           <h1>{t('bookmarks.label')}</h1>
         </header>
-        <div className="page-body">
+        <div className="page-body scroll">
           <div className="colors">
-            {bookOrder(settings).map((id, i) => (
-              <Color
-                key={id}
-                label={sectionName(id, settings, t)}
-                // The settings bookmark sits apart and has a fixed shade.
-                value={tabColors[id] ?? tabShade(theme, id === 'settings' ? 3 : i)}
-                onChange={(c) => void set({ tabColors: { ...tabColors, [id]: c } })}
-              />
+            {bookmarks.map((b) => (
+              <Color key={b.key} label={b.label} value={tabColors[b.key] ?? b.shade} onChange={(c) => void set({ tabColors: { ...tabColors, [b.key]: c } })} />
             ))}
           </div>
           <h2>{t('settings.periods')}</h2>

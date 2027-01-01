@@ -77,12 +77,12 @@ export function App({ initial }: { initial: Journal }) {
   useClickThrough()
 
   // The colors chosen in Settings, used by the whole stylesheet.
-  const { theme, furniture } = journal.settings
+  const { theme, furniture, schoolColors } = journal.settings
   useLayoutEffect(() => {
-    for (const [name, value] of Object.entries({ ...theme, ...furniture })) {
+    for (const [name, value] of Object.entries({ ...theme, ...furniture, ...schoolColors })) {
       document.documentElement.style.setProperty(`--${name}`, value)
     }
-  }, [theme, furniture])
+  }, [theme, furniture, schoolColors])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

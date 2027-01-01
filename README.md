@@ -1,10 +1,12 @@
 # my-journal
 
-A personal journal for Windows and Mac, in French and English: calendar, mood tracker, cleaning schedule, cinema, library and music. Everything is stored on your computer. It looks and turns like a paper journal: a cover you decorate, an index, then one section per bookmark.
+A personal journal for Windows and Mac, in French and English: calendar, mood tracker, cleaning schedule, school, cinema, library, music, meals, brain dump, notes, small victories and memories. Everything is stored on your computer. It looks and turns like a paper journal: a cover you decorate, an index, then one section per bookmark.
 
 - The window is the book itself. Drag it by the top edge or the binding, resize it with the corner grip; minimize, maximize and close are at the top right. Clicks around the book go to whatever is behind it.
 - Turn pages with the folded corners or the arrow keys, or click a bookmark.
-- Drag bookmarks to reorder the book; rename one with the pencil on the open bookmark.
+- Bookmarks are grouped: a group opens to show its sections. Drag a section or a group to reorder the book, or drop a section on another group to move it; rename with the pencil.
+- School: courses with their work and exams, each with its own page (documents, to-do progress, idea block). Their dates show on the calendar in two colors that categories cannot use.
+- School documents stay where they are on your computer: the journal remembers their location, and **backups do not include the files**. Meal and memory pictures are included.
 - Settings: language, colors, bookmarks on the left or right, backup.
 - Cleaning tasks, except daily ones, show on the calendar on the day they are due.
 
@@ -24,8 +26,8 @@ npm run icon         # redraw build/icon.png after changing logo.svg
 Push a version tag and GitHub builds the Windows installer and two Mac `.dmg` files, built on macOS 15: `arm64` for Apple Silicon and `x64` for Intel, then publishes them as a release:
 
 ```
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
 The app takes its version number from the tag. **Actions > Release > Run workflow** builds the same files without publishing them. The Mac version can only be built this way, or on a Mac.
@@ -37,7 +39,7 @@ The apps are not signed with a paid certificate, so the first launch shows a war
 
 ## Updating
 
-Install the new version over the old one. Before changing the structure of your journal, the app keeps a copy next to it (`journal.db.v1.bak`).
+Install the new version over the old one. Before changing the structure of your journal, the app keeps a copy next to it (`journal.db.v2.bak`).
 
 ## Online search
 
@@ -53,5 +55,5 @@ Use **Settings → Export backup** regularly.
 ## Adding a feature
 
 1. Create a folder in `src/renderer/features/` with the page.
-2. Add it to `src/renderer/features/registry.ts`, an icon with the same id in `src/renderer/core/icons.tsx`, and a `nav.<id>` text to both files in `src/renderer/locales/`.
+2. Add it to `src/renderer/features/registry.ts`, put it in a group in `features/groups.ts`, add an icon with the same id in `src/renderer/core/icons.tsx`, and a `nav.<id>` text to both files in `src/renderer/locales/`.
 3. To store new data, add a migration at the end of `src/main/migrations.ts` (never edit an old one), add the methods to `src/shared/types.ts` and `src/main/api.ts`, and list new tables in `src/main/backup.ts`.
