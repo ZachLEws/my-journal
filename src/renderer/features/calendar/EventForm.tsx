@@ -6,6 +6,7 @@ import { formatDate } from '../../core/i18n'
 import { Modal } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
 import { tree } from './colors'
+import { TimeField } from './TimeField'
 
 /** `event` is the stored event (or a new one); `date` is the day that was clicked. */
 export interface Editing { event: JournalEvent; date: string }
@@ -67,10 +68,7 @@ export function EventForm({ editing, onClose }: { editing: Editing; onClose: () 
             {t('fields.date')}
             <input type="date" required value={event.date} onChange={(e) => set({ date: e.target.value })} />
           </label>
-          <label>
-            {t('fields.time')}
-            <input type="time" value={event.time} onChange={(e) => set({ time: e.target.value })} />
-          </label>
+          <TimeField value={event.time} onChange={(time) => set({ time })} />
         </div>
         <label>
           {t('fields.category')}

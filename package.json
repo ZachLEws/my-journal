@@ -14,9 +14,11 @@
     "test:e2e": "npm run build && playwright test",
     "dist:win": "npm run build && electron-builder --win --publish never",
     "dist:mac": "npm run build && electron-builder --mac --publish never",
+    "tauri": "tauri",
     "rust:dev": "tauri dev",
     "rust:dist": "tauri build",
-    "rust:test": "cargo test --manifest-path src-tauri/Cargo.toml"
+    "rust:test": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "android:apk": "tauri android build --apk"
   },
   "devDependencies": {
     "@fontsource/caveat": "^6.0.2",

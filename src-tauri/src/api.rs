@@ -21,6 +21,10 @@ pub trait Host {
     /// File dialog; `one` allows a single file.
     fn pick_files(&self, one: bool) -> Vec<PathBuf>;
     fn save_backup_path(&self) -> Option<PathBuf>;
+    /// Called once the backup is written, for hosts that cannot write to the chosen place directly.
+    fn finish_backup(&self, _written: &Path) -> Result<()> {
+        Ok(())
+    }
     fn open_backup_path(&self) -> Option<PathBuf>;
     fn open_file(&self, path: &str);
     fn show_file(&self, path: &str);
@@ -107,7 +111,7 @@ impl Journal {
 
     fn settings(&self, db: &Connection) -> Result<Value> {
         let mut settings = json!({
-            "tmdbKey": "", "bookmarkSide": "right", "order": [], "names": {}, "views": {}, "cleaningPeriods": [],
+            "timeFormat": "24", "tmdbKey": "", "bookmarkSide": "right", "order": [], "names": {}, "views": {}, "cleaningPeriods": [],
             "coverColor": "#e8a6ba",
             "theme": { "paper": "#fdeef1", "accent": "#b8466a", "binding": "#a8516e", "ink": "#4a2a36" },
             "furniture": { "bookcase": "#b9788a", "film": "#3d222c" },
@@ -410,7 +414,11 @@ impl Journal {
             }
 
             "exportBackup" => match host.save_backup_path() {
-                Some(file) => backup::write(&self.db(), &self.cover_dir, &file).map(|_| true.into())?,
+                Some(file) => {
+                    backup::write(&self.db(), &self.cover_dir, &file)?;
+                    host.finish_backup(&file)?;
+                    true.into()
+                }
                 None => false.into(),
             },
             "importBackup" => self.import_backup(host)?.into(),

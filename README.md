@@ -73,3 +73,19 @@ Use **Settings → Export backup** regularly.
 1. Create a folder in `src/renderer/features/` with the page.
 2. Add it to `src/renderer/features/registry.ts`, put it in a group in `features/groups.ts`, add an icon with the same id in `src/renderer/core/icons.tsx`, and a `nav.<id>` text to both files in `src/renderer/locales/`.
 3. To store new data, add a migration at the end of `src/main/migrations.ts` (never edit an old one), add the methods to `src/shared/types.ts` and `src/main/api.ts`, and list new tables in `src/main/backup.ts`.
+
+## Android
+
+The Rust version also runs on Android 7 or later. On a tall screen it shows one page at a time.
+
+Building needs the Android SDK and NDK, and the Rust Android targets
+(`rustup target add aarch64-linux-android armv7-linux-androideabi`). Set `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME`, then:
+
+```powershell
+powershell -File scripts/rust.ps1 android:apk -- --target aarch64 armv7
+```
+
+The APK is written to `src-tauri/gen/android/app/build/outputs/apk/universal/release/`.
+
+It is signed with the key named in `src-tauri/gen/android/keystore.properties` (`storeFile`, `keyAlias`, `password`),
+which is not in git. Keep a copy of the key: Android only installs an update signed with the same one.

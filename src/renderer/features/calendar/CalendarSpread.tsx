@@ -9,7 +9,7 @@ import { textOn } from '../../../shared/theme'
 import { workSpread } from '../school/pages'
 import { Page } from '../../core/book/Page'
 import { Icon } from '../../core/icons'
-import { formatDate, monthName, weekdayName } from '../../core/i18n'
+import { formatDate, monthName, weekdayName, formatTime } from '../../core/i18n'
 import { Modal } from '../../core/Modal'
 import { api, useStore, type CalendarView } from '../../core/store'
 import { sectionName } from '../registry'
@@ -83,7 +83,7 @@ export function CalendarSpread() {
     )),
     ...onDay(date).map(({ event }) => (
       <span key={event.id} className="chip" style={{ background: colorOf(journal.categories, event.categoryId) }}>
-        {event.time} {event.title}
+        {formatTime(event.time, journal.settings.timeFormat)} {event.title}
       </span>
     )),
     ...tasksDue(journal.tasks, date).map((task) => (
@@ -101,7 +101,7 @@ export function CalendarSpread() {
       {onDay(date).map((o) => (
         <div key={o.event.id} className="agenda-row" style={{ borderColor: colorOf(journal.categories, o.event.categoryId) }}>
           <div>
-            <strong>{o.event.time} {o.event.title}</strong>
+            <strong>{formatTime(o.event.time, journal.settings.timeFormat)} {o.event.title}</strong>
             {o.event.repeat && <small>{t(`frequency.${o.event.repeat}`)}</small>}
             {o.event.notes && <p className="text">{o.event.notes}</p>}
           </div>

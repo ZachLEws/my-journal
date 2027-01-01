@@ -1,6 +1,6 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
-import type { Language } from '../../shared/types'
+import type { Language, Settings } from '../../shared/types'
 import { iso, parts } from '../../shared/dates'
 import en from '../locales/en.json'
 import fr from '../locales/fr.json'
@@ -22,6 +22,13 @@ export const formatDate = (date: string, options: Intl.DateTimeFormatOptions) =>
   const [y, m, d] = parts(date)
   return format(new Date(Date.UTC(y, m - 1, d)), options)
 }
+/** 'HH:MM', as stored, written in the chosen format; '' stays ''. */
+export const formatTime = (time: string, timeFormat: Settings['timeFormat']) => {
+  if (!time || timeFormat === '24') return time
+  const [h, m] = time.split(':').map(Number)
+  return format(new Date(Date.UTC(2001, 0, 1, h, m)), { hour: 'numeric', minute: '2-digit', hour12: true })
+}
+
 export const monthName = (month: number, style: 'long' | 'short' | 'narrow' = 'long') =>
   formatDate(iso(2001, month, 1), { month: style })
 // 7 January 2001 was a Sunday, so day 0 is Sunday.

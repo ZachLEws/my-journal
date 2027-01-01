@@ -34,6 +34,14 @@ export function SettingsSpread({ spread }: { spread: number }) {
               </button>
             ))}
           </div>
+          <h2>{t('settings.timeFormat')}</h2>
+          <div className="segmented">
+            {(['24', '12'] as const).map((timeFormat) => (
+              <button key={timeFormat} className={journal.settings.timeFormat === timeFormat ? 'active' : ''} onClick={() => void set({ timeFormat })}>
+                {t(`settings.time_${timeFormat}`)}
+              </button>
+            ))}
+          </div>
           <h2>{t('settings.colors')}</h2>
           <button onClick={() => go('settings', 1)}>{t('settings.chooseColors')}</button>
           <h2>{t('settings.bookmarks')}</h2>

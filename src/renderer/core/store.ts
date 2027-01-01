@@ -9,6 +9,8 @@ declare global {
   interface Window {
     journal: Client
     coverBase?: string // set by the Rust version
+    phone?: boolean // set by the Rust version on Android
+    __journalBack?: () => boolean // the Android back button; false when there is nothing to close
     shell: { send: (action: WindowAction, a?: number, b?: number) => void }
   }
 }

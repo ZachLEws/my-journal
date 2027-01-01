@@ -6,8 +6,12 @@
   window.journal = Object.fromEntries(
     __API_METHODS__.map((method) => [method, (...args) => invoke('api', { method, args })])
   )
+  // On a phone there is no window to move or resize.
+  window.phone = /Android/.test(navigator.userAgent)
   window.shell = {
-    send: (action, a = 0, b = 0) => void invoke('window_action', { action, a: Number(a), b: Number(b) })
+    send: (action, a = 0, b = 0) => {
+      if (!window.phone) void invoke('window_action', { action, a: Number(a), b: Number(b) })
+    }
   }
   // Windows serves custom protocols over http.
   window.coverBase = 'http://cover.localhost/'

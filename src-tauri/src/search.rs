@@ -11,9 +11,13 @@ use crate::db::{text, Result};
 
 /// Uses the certificates and encryption that come with the system.
 pub fn agent(timeout: Duration) -> Agent {
+    #[cfg(not(target_os = "android"))]
+    let provider = TlsProvider::NativeTls;
+    #[cfg(target_os = "android")]
+    let provider = TlsProvider::Rustls;
     Agent::config_builder()
         .timeout_global(Some(timeout))
-        .tls_config(TlsConfig::builder().provider(TlsProvider::NativeTls).build())
+        .tls_config(TlsConfig::builder().provider(provider).build())
         .build()
         .into()
 }

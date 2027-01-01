@@ -193,6 +193,25 @@ test('calendar: mood color, subcategories and repeating events', async () => {
   await button('Today').click()
 })
 
+test('times are in 24-hour format, or 12-hour if chosen', async () => {
+  await go('calendar')
+  await button('Month').click()
+  await button('+ Add event').click()
+  await dialog().getByLabel('Title').fill('Dentist')
+  await dialog().getByLabel('Hour').selectOption('14')
+  await dialog().getByLabel('Minute').selectOption('05')
+  await button('Save').click()
+  const chip = page.locator('.month .chip', { hasText: 'Dentist' })
+  await expect(chip).toHaveText('14:05 Dentist')
+  await go('settings')
+  await button('12-hour (2:05 PM)').click()
+  await go('calendar')
+  await expect(chip).toHaveText(/^2:05\sp\.?m\.? Dentist$/i)
+  await shot('time-12')
+  await go('settings')
+  await button('24-hour (14:05)').click()
+})
+
 test('cleaning: check off, and show one period only', async () => {
   await go('cleaning')
   await button('Add a task (Daily)').click()

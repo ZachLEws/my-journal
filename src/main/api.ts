@@ -35,7 +35,7 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
     // Version 2 showed one period at a time.
     const { cleaningPeriod: old, ...kept } = stored
     return {
-      tmdbKey: '', bookmarkSide: 'right', order: [], names: {}, views: {},
+      timeFormat: '24', tmdbKey: '', bookmarkSide: 'right', order: [], names: {}, views: {},
       cleaningPeriods: old && old !== 'all' ? [old] : [], coverColor: '#e8a6ba',
       theme: DEFAULT_THEME, furniture: DEFAULT_FURNITURE, tabColors: {}, periodColors: {}, schoolColors: DEFAULT_SCHOOL,
       groups: [], ...kept, language

@@ -142,6 +142,7 @@ export interface BookPosition { id: number; x: number; y: number; angle: number 
 
 export interface Settings {
   language: Language
+  timeFormat: '24' | '12'
   tmdbKey: string
   bookmarkSide: 'left' | 'right'
   order: string[] // section ids, in book order

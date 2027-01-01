@@ -7,6 +7,7 @@ export function ViewSwitch({ section }: { section: string }) {
   const { t } = useTranslation()
   const { journal, set, go } = useStore()
   const slider = journal.settings.views[section] === 'slider'
+  if (window.phone) return null
   return (
     <div className="segmented">
       {(['pages', 'slider'] as const).map((view) => (
