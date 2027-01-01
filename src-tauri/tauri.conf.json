@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "My Journal Rust",
+  "version": "../package.json",
+  "identifier": "com.myjournal.rust",
+  "build": {
+    "frontendDist": "../out-tauri",
+    "devUrl": "http://localhost:5183",
+    "beforeDevCommand": "npx vite --config vite.tauri.config.ts",
+    "beforeBuildCommand": "npx vite build --config vite.tauri.config.ts"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: cover: http://cover.localhost https:; connect-src 'self' ipc: http://ipc.localhost",
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "category": "Lifestyle",
+    "windows": { "nsis": { "languages": ["English", "French"] } }
+  }
+}

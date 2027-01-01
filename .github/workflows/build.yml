@@ -42,8 +42,30 @@ jobs:
             dist/*.exe
             dist/*.dmg
 
+  rust-windows:
+    name: windows-rust
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Take the version from the tag
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+      - run: npm run rust:test
+      - run: npm run rust:dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: my-journal-windows-rust
+          if-no-files-found: error
+          path: src-tauri/target/release/bundle/nsis/*.exe
+
   release:
-    needs: build
+    needs: [build, rust-windows]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:

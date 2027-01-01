@@ -13,7 +13,7 @@ export const emptyItem = (type: ItemType): Item => ({
 /** Which date goes with each status: "will watch on", "started on", "watched on". */
 export const STATUS_DATE = { want: 'plannedOn', progress: 'startedOn', done: 'doneOn' } as const
 
-export const coverUrl = (cover: string) => (!cover ? '' : cover.startsWith('https:') ? cover : `cover://local/${cover}`)
+export const coverUrl = (cover: string) => (!cover ? '' : cover.startsWith('https:') ? cover : `${window.coverBase ?? 'cover://local/'}${cover}`)
 
 export const itemsOf = (type: ItemType, journal: Journal) => journal.items.filter((i) => i.type === type)
 export const visibleItems = (type: ItemType, journal: Journal, ui: Ui) =>

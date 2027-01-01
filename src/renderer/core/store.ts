@@ -8,6 +8,7 @@ import { parts, today } from '../../shared/dates'
 declare global {
   interface Window {
     journal: Client
+    coverBase?: string // set by the Rust version
     shell: { send: (action: WindowAction, a?: number, b?: number) => void }
   }
 }

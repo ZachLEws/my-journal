@@ -21,6 +21,22 @@ npm run dist:win     # Windows installer, in dist/
 npm run icon         # redraw build/icon.png after changing logo.svg
 ```
 
+## Rust version
+
+`src-tauri/` holds the same journal built with Rust ([Tauri](https://tauri.app)): the same interface, with the Electron backend rewritten and Windows' own WebView2 instead of a bundled browser. It installs as **My Journal Rust**, next to the Electron one, and keeps its own journal in `%APPDATA%\com.myjournal.rust`. To bring your journal over, export a backup from one and import it in the other. [COMPARISON.md](COMPARISON.md) has the measurements.
+
+It needs [Rust](https://rustup.rs), the Visual Studio C++ build tools and the Windows SDK.
+
+```
+npm run rust:dev     # start the app while working on it
+npm run rust:test    # backend tests
+npm run rust:dist    # Windows installer, in src-tauri/target/release/bundle/nsis/
+```
+
+Without an installed Windows SDK, run them through `powershell -File scripts/rust.ps1 rust:dist` (see the top of that script).
+
+To run the interface tests against it, set `RUST_APP` to the built `my-journal.exe` and run `npx playwright test app.spec rust.spec`.
+
 ## Releasing
 
 Push a version tag and GitHub builds the Windows installer and two Mac `.dmg` files, built on macOS 15: `arm64` for Apple Silicon and `x64` for Intel, then publishes them as a release:

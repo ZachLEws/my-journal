@@ -1,0 +1,35 @@
+[package]
+name = "my-journal"
+version = "0.4.0"
+description = "A personal journal: cinema, library, music, cleaning, calendar and mood tracking."
+authors = ["Zachary Lewis"]
+edition = "2021"
+
+[lib]
+name = "my_journal_lib"
+path = "src/lib.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.40", features = ["bundled"] }
+ureq = { version = "3", default-features = false, features = ["native-tls", "gzip"] }
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+sys-locale = "0.3"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

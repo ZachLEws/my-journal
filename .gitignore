@@ -3,6 +3,7 @@ node_modules/
 
 # Built files and installers (build/icon.png is a source file and stays in git)
 out/
+out-tauri/
 dist/
 *.tsbuildinfo
 
@@ -30,3 +31,7 @@ desktop.ini
 .vscode/
 .idea/
 .claude/settings.local.json
+
+# Rust version
+src-tauri/target/
+src-tauri/gen/

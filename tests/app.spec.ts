@@ -1,7 +1,8 @@
-﻿import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdtempSync, rmSync } from 'node:fs'
+﻿import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { launchApp, removeData, RUST_APP } from './launch'
 
 const data = mkdtempSync(join(tmpdir(), 'journal-e2e-'))
 const shots = process.env.SHOTS_DIR
@@ -10,7 +11,7 @@ let page: Page
 const errors: string[] = []
 
 async function launch(still = true) {
-  app = await electron.launch({ args: ['.'], env: { ...process.env, JOURNAL_DATA_DIR: data } })
+  app = await launchApp(data)
   page = await app.firstWindow()
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
@@ -44,7 +45,7 @@ test.beforeAll(async () => {
 })
 test.afterAll(async () => {
   await app.close()
-  rmSync(data, { recursive: true, force: true })
+  await removeData(data)
 })
 
 test('the cover can be decorated', async () => {
@@ -264,6 +265,7 @@ test('colors can be changed and reset', async () => {
 })
 
 test('the window can be moved, and lets clicks through where nothing is drawn', async () => {
+  test.skip(Boolean(RUST_APP), 'reads the window through Electron; see rust.spec.ts')
   await app.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows()[0]
     window.setIgnoreMouseEvents = (ignore) => void ((globalThis as any).ignoring = ignore)
@@ -287,6 +289,7 @@ test('the window can be moved, and lets clicks through where nothing is drawn', 
 })
 
 test('the window has its own buttons and can be resized', async () => {
+  test.skip(Boolean(RUST_APP), 'reads the window through Electron; see rust.spec.ts')
   const bounds = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds())
   const start = await bounds()
   await page.evaluate(() => {
