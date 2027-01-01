@@ -7,6 +7,7 @@ use serde_json::{json, Map, Value};
 use crate::{
     covers::{is_cover_name, used_images},
     db::{all, run, text, transaction, Result, FIX_DATES, MIGRATIONS},
+    paths::Places,
 };
 
 // Parents come before children so foreign keys hold while restoring.
@@ -18,7 +19,8 @@ const TABLES: [&str; 22] = [
 const SECRET: &str = "tmdbKey";
 
 /// Same file format as the Electron version, so a backup moves from one to the other.
-pub fn write(db: &Connection, cover_dir: &Path, file: &Path) -> Result<()> {
+/// Every table. Without a cover folder, the pictures stay behind: that is what goes online.
+fn collect(db: &Connection, cover_dir: Option<&Path>) -> Result<Value> {
     let mut tables = Map::new();
     for table in TABLES {
         let order = if table == "categories" { " ORDER BY parent_id IS NOT NULL" } else { "" };
@@ -29,16 +31,36 @@ pub fn write(db: &Connection, cover_dir: &Path, file: &Path) -> Result<()> {
         tables.insert(table.into(), rows.into());
     }
     let mut covers = Map::new();
-    for cover in used_images(db)? {
-        let data = fs::read(cover_dir.join(&cover)).map(|bytes| STANDARD.encode(bytes)).unwrap_or_default();
-        covers.insert(cover, data.into());
+    if let Some(cover_dir) = cover_dir {
+        for cover in used_images(db)? {
+            let data = fs::read(cover_dir.join(&cover)).map(|bytes| STANDARD.encode(bytes)).unwrap_or_default();
+            covers.insert(cover, data.into());
+        }
     }
-    let backup = json!({ "app": "my-journal", "version": MIGRATIONS.len(), "tables": tables, "covers": covers });
+    Ok(json!({ "app": "my-journal", "version": MIGRATIONS.len(), "tables": tables, "covers": covers }))
+}
+
+pub fn write(db: &Connection, cover_dir: &Path, file: &Path) -> Result<()> {
+    let mut backup = collect(db, Some(cover_dir))?;
+    // A backup file says where the documents are on this device.
+    let places = Places::beside(cover_dir);
+    for document in backup["tables"]["documents"].as_array_mut().into_iter().flatten() {
+        places.apply(document);
+    }
     fs::write(file, backup.to_string()).map_err(text)
 }
 
+pub fn snapshot(db: &Connection) -> Result<String> {
+    Ok(collect(db, None)?.to_string())
+}
+
 pub fn read(db: &Connection, cover_dir: &Path, file: &Path) -> Result<()> {
-    let backup: Value = serde_json::from_str(&fs::read_to_string(file).map_err(text)?).map_err(text)?;
+    restore(db, cover_dir, &fs::read_to_string(file).map_err(text)?)
+}
+
+/// Replaces the journal with a backup or a snapshot. Secrets of this device are kept.
+pub fn restore(db: &Connection, cover_dir: &Path, data: &str) -> Result<()> {
+    let backup: Value = serde_json::from_str(data).map_err(text)?;
     let version = backup["version"].as_u64().unwrap_or(u64::MAX);
     if backup["app"] != "my-journal" || version > MIGRATIONS.len() as u64 {
         return Err("Not a compatible backup".into());

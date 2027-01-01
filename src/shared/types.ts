@@ -235,6 +235,11 @@ export interface JournalApi {
 
   exportBackup(): Promise<boolean>
   importBackup(): Promise<boolean>
+
+  /** The journal without its pictures, to be kept online. */
+  snapshot(): Promise<string>
+  /** Replaces the journal with a snapshot; `keepCopy` saves what was there first. */
+  applySnapshot(data: string, keepCopy: boolean): Promise<void>
 }
 
 /** The bridge turns every method into an asynchronous call. */
@@ -249,5 +254,5 @@ export const API_METHODS = [
   'saveCategory', 'deleteCategory', 'saveEvent', 'moveSeries', 'detachOccurrence', 'skipOccurrence', 'deleteEvent',
   'saveTask', 'deleteTask', 'setCompletion', 'saveDecorations',
   'saveRecord', 'deleteRecord', 'addDocuments', 'relocateDocument', 'openDocument', 'openLink', 'openRecipe',
-  'exportBackup', 'importBackup'
+  'exportBackup', 'importBackup', 'snapshot', 'applySnapshot'
 ] as const satisfies readonly (keyof JournalApi)[]

@@ -10,9 +10,11 @@ import { PhoneBook, usePhoneFit, type Side } from './core/book/Phone'
 import { CoverPage } from './features/cover/CoverPage'
 import { CANVAS, MARGIN, TABS } from '../shared/canvas'
 import { bookOrder, SECTIONS } from './features/registry'
+import { ConflictPrompt } from './core/sync/OnlineJournal'
+import { page as syncPage, syncNow, syncSoon } from './core/sync/store'
 
 export function App({ initial }: { initial: Journal }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [journal, setJournal] = useState(initial)
   const [ui, setUi] = useState(initialUi)
   const [nav, setNav] = useState({ section: 'cover', spread: 0 })
@@ -31,9 +33,32 @@ export function App({ initial }: { initial: Journal }) {
   const act = useCallback(async <T,>(change: Promise<T>) => {
     const result = await change
     await reload()
+    syncSoon()
     return result
   }, [reload])
   const set = useCallback((patch: Partial<Settings>) => act(api.setSettings(patch)), [act])
+
+  // Pages hold on to what they first showed, so they are made anew when the journal comes from elsewhere.
+  const [arrivals, setArrivals] = useState(0)
+  useEffect(() => {
+    syncPage.pulled = async () => {
+      const next = await api.load()
+      await i18n.changeLanguage(next.settings.language)
+      setJournal(next)
+      setArrivals((n) => n + 1)
+    }
+    const now = () => void syncNow()
+    now()
+    // On coming back, on leaving, and now and then for whatever was not saved through the book.
+    document.addEventListener('visibilitychange', now)
+    window.addEventListener('online', now)
+    const every = window.setInterval(now, 5 * 60_000)
+    return () => {
+      document.removeEventListener('visibilitychange', now)
+      window.removeEventListener('online', now)
+      window.clearInterval(every)
+    }
+  }, [])
 
   // A phone has no room for the slider, which spans both pages: its sections are turned page by page.
   const shown = phone ? { ...journal, settings: { ...journal.settings, views: {} } } : journal
@@ -122,11 +147,11 @@ export function App({ initial }: { initial: Journal }) {
   const tabs = journal.settings.bookmarkSide
 
   const pages = closed ? (
-    <CoverPage editing={editingCover} setEditing={setEditingCover} scale={scale} />
+    <CoverPage key={arrivals} editing={editingCover} setEditing={setEditingCover} scale={scale} />
   ) : (
     Section && (
       <PageNumber.Provider value={firstPage}>
-        <Section.Spread key={nav.section} spread={spread} />
+        <Section.Spread key={`${nav.section}-${arrivals}`} spread={spread} />
       </PageNumber.Provider>
     )
   )
@@ -164,6 +189,7 @@ export function App({ initial }: { initial: Journal }) {
           bookmarks={<Bookmarks current={nav.section} />}
         >
           {openBook}
+          <ConflictPrompt />
           {closed && editingCover && fit.single && (
             <button className="other-page primary" style={{ left: side === 'left' ? 488 : 548 }} onClick={() => setSide(side === 'left' ? 'right' : 'left')}>
               {side === 'left' ? '›' : '‹'}
@@ -182,6 +208,7 @@ export function App({ initial }: { initial: Journal }) {
           {openBook}
           <Bookmarks current={nav.section} />
           <Frame />
+          <ConflictPrompt />
         </div>
       </div>
     </StoreContext.Provider>

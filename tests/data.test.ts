@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -152,5 +152,51 @@ describe('data', () => {
     expect(api().load().decorations).toHaveLength(1)
     expect(existsSync(join(dir, picture))).toBe(true)
     expect(api().load().settings.tmdbKey).toBe('secret')
+  })
+})
+
+describe('what goes online', () => {
+  const coverDir = () => join(dir, 'covers')
+  const here = () =>
+    createApi(db, {
+      coverDir: coverDir(), locale: 'en-CA', pickImage: async () => null,
+      exportBackup: async () => false, importBackup: async () => false,
+      pickFiles: async () => picked, openFile: async (path) => void opened.push(path), showFile: () => {},
+      openExternal: async () => {}
+    })
+  const picture = '22222222-2222-2222-2222-222222222222.png'
+
+  it('has no pictures and no API key, and replaces a journal while keeping a copy', async () => {
+    mkdirSync(coverDir())
+    writeFileSync(join(coverDir(), picture), 'picture')
+    here().setSettings({ tmdbKey: 'secret' })
+    await here().saveItem({ ...emptyItem('movie'), title: 'Online', cover: picture })
+    const online = await here().snapshot()
+    expect(online).not.toContain('secret')
+    expect(JSON.parse(online).covers).toEqual({})
+    expect(await here().snapshot()).toBe(online)
+
+    await here().saveItem({ ...emptyItem('movie'), title: 'Only here' })
+    await here().applySnapshot(online, true)
+    expect(here().load().items.map((i) => i.title)).toEqual(['Online'])
+    expect(here().load().settings.tmdbKey).toBe('secret')
+    expect(readFileSync(join(dir, 'before-sync.json'), 'utf8')).toContain('Only here')
+  })
+
+  it('finds a document here without changing where another device has it', async () => {
+    const course = here().saveRecord('course', { id: 0, name: 'Art' })
+    const work = here().saveRecord('work', { id: 0, courseId: await course, kind: 'work', title: 'Essay' })
+    const elsewhere = join(dir, 'other-device', 'essay.txt')
+    picked = [elsewhere]
+    await here().addDocuments(await work, 'work')
+    const id = here().load().documents[0].id
+    expect(await here().openDocument(id)).toBe('missing')
+
+    picked = [join(dir, 'essay.txt')]
+    writeFileSync(picked[0], 'words')
+    await here().relocateDocument(id)
+    expect(here().load().documents[0].path).toBe(picked[0])
+    expect(await here().openDocument(id)).toBe('opened')
+    expect(JSON.parse(await here().snapshot()).tables.documents[0].path).toBe(elsewhere)
   })
 })

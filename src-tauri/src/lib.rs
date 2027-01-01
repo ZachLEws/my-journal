@@ -2,6 +2,7 @@ pub mod api;
 mod backup;
 mod covers;
 mod db;
+mod paths;
 #[cfg(mobile)]
 mod phone;
 mod records;

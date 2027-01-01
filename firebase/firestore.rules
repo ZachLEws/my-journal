@@ -1,0 +1,21 @@
+rules_version = '2';
+
+// Each person can reach their own online journal and nothing else.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /journals/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['revision', 'salt', 'iv', 'parts', 'updatedAt'])
+        && request.resource.data.parts <= 6;
+
+      match /parts/{part} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && part in ['0', '1', '2', '3', '4', '5']
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data.size() <= 900000;
+      }
+    }
+  }
+}

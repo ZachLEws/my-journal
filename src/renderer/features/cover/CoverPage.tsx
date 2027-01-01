@@ -4,6 +4,7 @@ import type { Decoration } from '../../../shared/types'
 import { PAGE } from '../../core/book/Page'
 import { Icon, Sticker, STICKERS } from '../../core/icons'
 import { coverUrl } from '../../core/items'
+import { LocalImage } from '../../core/LocalImage'
 import { api, useStore } from '../../core/store'
 
 type Grab = 'move' | 'resize' | 'rotate'
@@ -85,7 +86,7 @@ export function CoverPage({ editing, setEditing, scale }: { editing: boolean; se
   }
 
   const content = (d: Decoration) => {
-    if (d.kind === 'image') return <img src={coverUrl(d.content)} alt="" draggable={false} />
+    if (d.kind === 'image') return <LocalImage src={coverUrl(d.content)} alt="" draggable={false} />
     if (d.kind === 'sticker') return <Sticker name={d.content} />
     return <span className={`cover-text ${d.font}`} style={{ color: d.color, fontSize: d.size }}>{d.content}</span>
   }

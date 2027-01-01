@@ -5,6 +5,9 @@ import { DEFAULT_FURNITURE, DEFAULT_SCHOOL, DEFAULT_THEME, tooClose } from '../s
 import { createRecords, loadRecords } from './records'
 import { all, run, save, transaction } from './db'
 import * as covers from './covers'
+import { restore, snapshot, writeBackup } from './backup'
+import { localPaths } from './paths'
+import { dirname, join } from 'node:path'
 import { details, search } from './search'
 
 /** Everything that needs a window or a dialog is passed in, so this file can be tested without Electron. */
@@ -50,7 +53,10 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
   const skip = (id: number, date: string) => void run(db, 'INSERT OR IGNORE INTO event_exceptions VALUES (?, ?)', id, date)
 
   return {
-    load: () => ({
+    load: () => {
+      const records = loadRecords(db)
+      const places = localPaths(host.coverDir)
+      return {
       settings: settings(),
       items: all<Item>(
         db,
@@ -77,8 +83,10 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
       ).map((t) => ({ ...t, months: JSON.parse(t.months) })),
       completions: all(db, 'SELECT task_id AS taskId, date FROM completions'),
       decorations: all<Decoration>(db, 'SELECT kind, content, x, y, w, h, rotation, color, font, size FROM decorations ORDER BY id'),
-      ...loadRecords(db)
-    }),
+      ...records,
+      documents: records.documents.map((d) => ({ ...d, path: places.find(d.id, d.path) }))
+      }
+    },
 
     setSettings(patch) {
       if (patch.schoolColors) {
@@ -195,6 +203,13 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
     ...createRecords(db, host),
 
     exportBackup: host.exportBackup,
-    importBackup: host.importBackup
+    importBackup: host.importBackup,
+
+    snapshot: () => snapshot(db),
+    async applySnapshot(data, keepCopy) {
+      // Unused pictures are deleted at the next start, so a copy holds on to the ones being dropped.
+      if (keepCopy) await writeBackup(db, host.coverDir, join(dirname(host.coverDir), 'before-sync.json'))
+      await restore(db, host.coverDir, data)
+    }
   }
 }

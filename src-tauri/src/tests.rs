@@ -233,6 +233,41 @@ fn restores_a_backup_with_pictures_without_exporting_the_key() {
 }
 
 #[test]
+fn goes_online_without_pictures_and_keeps_its_own_document_locations() {
+    let mut t = Test::new();
+    let picture = "22222222-2222-2222-2222-222222222222.png";
+    fs::write(t.journal.cover_dir.join(picture), "picture").unwrap();
+    t.call("setSettings", json!([{ "tmdbKey": "secret" }]));
+    t.call("saveDecorations", json!([[{ "kind": "image", "content": picture, "x": 1, "y": 2, "w": 3, "h": 4,
+        "rotation": 0, "color": "#000000", "font": "hand", "size": 40 }]]));
+    let course = t.call("saveRecord", json!(["course", { "id": 0, "name": "Art" }]));
+    let work = t.call("saveRecord", json!(["work", { "id": 0, "courseId": course, "kind": "work", "title": "Essay" }]));
+    let elsewhere = t.dir.join("other-device").join("essay.txt");
+    t.host.picked = vec![elsewhere.clone()];
+    t.call("addDocuments", json!([work, "work"]));
+
+    let here = t.dir.join("essay.txt");
+    fs::write(&here, "words").unwrap();
+    t.host.picked = vec![here.clone()];
+    let id = t.load()["documents"][0]["id"].clone();
+    t.call("relocateDocument", json!([id]));
+    assert_eq!(t.load()["documents"][0]["path"], here.to_string_lossy().as_ref());
+    assert_eq!(t.call("openDocument", json!([id])), "opened");
+
+    let online = t.call("snapshot", json!([]));
+    let sent: Value = serde_json::from_str(online.as_str().unwrap()).unwrap();
+    assert!(!online.as_str().unwrap().contains("secret"));
+    assert_eq!(sent["covers"], json!({}));
+    assert_eq!(sent["tables"]["documents"][0]["path"], elsewhere.to_string_lossy().as_ref());
+
+    t.call("saveItem", json!([item("book", "Only here")]));
+    t.call("applySnapshot", json!([online, true]));
+    assert_eq!(t.load()["items"], json!([]));
+    assert_eq!(t.load()["settings"]["tmdbKey"], "secret");
+    assert!(fs::read_to_string(t.dir.join("before-sync.json")).unwrap().contains("Only here"));
+}
+
+#[test]
 fn accepts_only_its_own_picture_names_and_known_methods() {
     assert!(covers::is_cover_name("11111111-1111-1111-1111-111111111111.jpg"));
     assert!(!covers::is_cover_name("..\\..\\journal.db"));

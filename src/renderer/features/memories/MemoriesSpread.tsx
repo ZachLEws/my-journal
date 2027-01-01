@@ -6,6 +6,7 @@ import { today } from '../../../shared/dates'
 import { Page } from '../../core/book/Page'
 import { formatDate } from '../../core/i18n'
 import { coverUrl } from '../../core/items'
+import { LocalImage } from '../../core/LocalImage'
 import { DeleteButton, Modal } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
 import { sectionName } from '../registry'
@@ -30,7 +31,7 @@ export function MemoriesSpread({ spread }: { spread: number }) {
       {list.map((m) => (
         <button key={m.id} className="polaroid" onClick={() => setOpenId(m.id)}>
           <span className="photo">
-            {m.pictures[0] ? <img src={coverUrl(m.pictures[0])} alt="" /> : <span className="text">{m.story.slice(0, 90)}</span>}
+            {m.pictures[0] ? <LocalImage src={coverUrl(m.pictures[0])} alt="" /> : <span className="text">{m.story.slice(0, 90)}</span>}
             {m.pictures.length > 1 && <b>+{m.pictures.length - 1}</b>}
           </span>
           <strong>{m.title}</strong>
@@ -64,7 +65,7 @@ export function MemoriesSpread({ spread }: { spread: number }) {
         <Modal title={open.title} onClose={() => setOpenId(null)}>
           <p className="hint">{long(open.date)}</p>
           <div className="album">
-            {open.pictures.map((p) => <img key={p} src={coverUrl(p)} alt="" />)}
+            {open.pictures.map((p) => <LocalImage key={p} src={coverUrl(p)} alt="" />)}
           </div>
           {open.story && <p className="text">{open.story}</p>}
           <div className="actions">
@@ -90,7 +91,7 @@ export function MemoriesSpread({ spread }: { spread: number }) {
           <div className="album small">
             {editing.pictures.map((p) => (
               <span key={p}>
-                <img src={coverUrl(p)} alt="" />
+                <LocalImage src={coverUrl(p)} alt="" />
                 <button type="button" onClick={() => setEditing({ ...editing, pictures: editing.pictures.filter((x) => x !== p) })}>
                   {t('fields.removeCover')}
                 </button>

@@ -12,6 +12,7 @@ use serde_json::{json, Map, Value};
 use crate::{
     backup, covers,
     db::{self, all, run, save, text, transaction, Result},
+    paths::Places,
     records, search,
 };
 
@@ -38,7 +39,7 @@ pub const API_METHODS: &[&str] = &[
     "saveCategory", "deleteCategory", "saveEvent", "moveSeries", "detachOccurrence", "skipOccurrence", "deleteEvent",
     "saveTask", "deleteTask", "setCompletion", "saveDecorations",
     "saveRecord", "deleteRecord", "addDocuments", "relocateDocument", "openDocument", "openLink", "openRecipe",
-    "exportBackup", "importBackup",
+    "exportBackup", "importBackup", "snapshot", "applySnapshot",
 ];
 
 const JSON_SETTINGS: &[&str] = &[
@@ -182,6 +183,10 @@ impl Journal {
             "SELECT kind, content, x, y, w, h, rotation, color, font, size FROM decorations ORDER BY id",
         )?);
         records::load(&db, &mut journal)?;
+        let places = Places::beside(&self.cover_dir);
+        for document in journal.get_mut("documents").and_then(Value::as_array_mut).into_iter().flatten() {
+            places.apply(document);
+        }
         Ok(journal.into())
     }
 
@@ -422,6 +427,16 @@ impl Journal {
                 None => false.into(),
             },
             "importBackup" => self.import_backup(host)?.into(),
+            "snapshot" => backup::snapshot(&self.db())?.into(),
+            "applySnapshot" => {
+                let db = self.db();
+                // Unused pictures are deleted at the next start, so a copy holds on to the ones being dropped.
+                if arg(1) == true {
+                    backup::write(&db, &self.cover_dir, &self.data_dir.join("before-sync.json"))?;
+                }
+                backup::restore(&db, &self.cover_dir, string(0))?;
+                null.clone()
+            }
 
             _ => return Err("Unknown method".into()),
         })

@@ -4,6 +4,7 @@ import type { Language } from '../../../shared/types'
 import { Page } from '../../core/book/Page'
 import { Modal } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
+import { OnlineJournal } from '../../core/sync/OnlineJournal'
 import { sectionName } from '../registry'
 import { ColorSettings } from './ColorSettings'
 
@@ -61,13 +62,14 @@ export function SettingsSpread({ spread }: { spread: number }) {
       </Page>
       <Page side="right">
         <header className="page-title"><h1>{t('settings.backup')}</h1></header>
-        <div className="page-body">
+        <div className="page-body scroll">
           <p>{t('settings.backupHelp')}</p>
           <div className="row">
             <button onClick={() => void api.exportBackup().then((ok) => ok && setMessage(t('settings.exported')))}>{t('settings.export')}</button>
             <button onClick={() => setConfirming(true)}>{t('settings.import')}</button>
           </div>
           {message && <p>{message}</p>}
+          <OnlineJournal />
         </div>
       </Page>
       {confirming && (

@@ -89,3 +89,20 @@ The APK is written to `src-tauri/gen/android/app/build/outputs/apk/universal/rel
 
 It is signed with the key named in `src-tauri/gen/android/keystore.properties` (`storeFile`, `keyAlias`, `password`),
 which is not in git. Keep a copy of the key: Android only installs an update signed with the same one.
+
+## Online journal (optional)
+
+The journal stays on the device. Someone can also choose to keep a copy online, in Settings, to have it on
+their other devices. The copy is encrypted on the device with a passphrase only they know. Pictures and files
+are never uploaded; other devices say that they are elsewhere.
+
+To turn this on in your builds:
+
+1. At <https://console.firebase.google.com>, create a project (the free Spark plan is enough).
+2. Under Authentication, enable the Email/Password sign-in method.
+3. Create a Firestore database in production mode.
+4. Paste [firebase/firestore.rules](firebase/firestore.rules) into the database's Rules tab and publish it.
+5. In Project settings, copy the project ID and the web API key into
+   [src/renderer/core/sync/config.ts](src/renderer/core/sync/config.ts), then build the apps again.
+
+Never put a service account file in the app.

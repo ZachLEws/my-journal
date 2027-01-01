@@ -4,6 +4,7 @@ import type { Journal, JournalApi, Kind, Todo } from '../shared/types'
 import { isProgram, webAddress } from '../shared/files'
 import { fits } from '../shared/progress'
 import { all, run, save } from './db'
+import { localPaths } from './paths'
 import type { Host } from './api'
 
 /** For each kind: its table, and the column behind each field. */
@@ -52,7 +53,8 @@ export function loadRecords(db: DatabaseSync) {
 
 export function createRecords(db: DatabaseSync, host: Host) {
   const one = <T>(sql: string, id: number) => all<T>(db, sql, id)[0]
-  const pathOf = (id: number) => one<{ path: string } | undefined>('SELECT path FROM documents WHERE id = ?', id)?.path
+  const places = localPaths(host.coverDir)
+  const recorded = (id: number) => one<{ path: string } | undefined>('SELECT path FROM documents WHERE id = ?', id)?.path
   const open = async (address: string) => {
     const url = webAddress(address)
     if (url) await host.openExternal(url)
@@ -94,11 +96,16 @@ export function createRecords(db: DatabaseSync, host: Host) {
     },
     async relocateDocument(id) {
       const [path] = await host.pickFiles(true)
-      if (path) save(db, 'documents', id, { path })
+      const original = recorded(id)
+      if (!path || original === undefined) return
+      // A location that does not exist here may well exist on the device that recorded it.
+      if (existsSync(original)) save(db, 'documents', id, { path })
+      else places.keep(id, original, path)
     },
     // The page only names a document; the path to open always comes from the database.
     async openDocument(id) {
-      const path = pathOf(id)
+      const original = recorded(id)
+      const path = original && places.find(id, original)
       if (!path || !existsSync(path)) return 'missing' as const
       if (isProgram(path)) {
         host.showFile(path)

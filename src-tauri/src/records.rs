@@ -4,6 +4,7 @@ use rusqlite::Connection;
 use serde_json::{Map, Value};
 use url::Url;
 
+use crate::paths::Places;
 use crate::{
     api::{Host, Journal},
     db::{all, run, save, text, Result},
@@ -172,15 +173,21 @@ pub fn add_documents(journal: &Journal, host: &dyn Host, work: i64, role: &str) 
 }
 
 pub fn relocate_document(journal: &Journal, host: &dyn Host, id: i64) -> Result<()> {
-    if let Some(path) = host.pick_files(true).first() {
+    let Some(path) = host.pick_files(true).into_iter().next() else { return Ok(()) };
+    let original = column(journal, "SELECT path AS value FROM documents WHERE id = ?", id)?;
+    // A location that does not exist here may well exist on the device that recorded it.
+    if Path::new(&original).exists() {
         save(&journal.db(), "documents", id, &[("path", path.to_string_lossy().into())])?;
+    } else {
+        Places::beside(&journal.cover_dir).keep(id, &original, &path.to_string_lossy())?;
     }
     Ok(())
 }
 
 // The page only names a document; the path to open always comes from the database.
 pub fn open_document(journal: &Journal, host: &dyn Host, id: i64) -> Result<&'static str> {
-    let path = column(journal, "SELECT path AS value FROM documents WHERE id = ?", id)?;
+    let original = column(journal, "SELECT path AS value FROM documents WHERE id = ?", id)?;
+    let path = Places::beside(&journal.cover_dir).find(id, &original);
     if path.is_empty() || !Path::new(&path).exists() {
         return Ok("missing");
     }

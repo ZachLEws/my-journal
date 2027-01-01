@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { all, run, transaction } from './db'
 import { COVER_NAME, usedImages } from './covers'
 import { FIX_DATES, MIGRATIONS } from './migrations'
+import { localPaths } from './paths'
 
 // Parents come before children so foreign keys hold while restoring.
 const TABLES = [
@@ -20,21 +21,39 @@ interface Backup {
   covers: Record<string, string>
 }
 
-export async function writeBackup(db: DatabaseSync, coverDir: string, file: string) {
+/** Every table. Without a cover folder, the pictures stay behind: that is what goes online. */
+async function collect(db: DatabaseSync, coverDir: string | null) {
   const backup: Backup = { app: 'my-journal', version: MIGRATIONS.length, tables: {}, covers: {} }
   for (const table of TABLES) {
     const order = table === 'categories' ? ' ORDER BY parent_id IS NOT NULL' : ''
     backup.tables[table] = all(db, `SELECT * FROM ${table}${order}`)
   }
   backup.tables.settings = backup.tables.settings.filter((row) => row.key !== SECRET)
-  for (const cover of usedImages(db)) {
-    backup.covers[cover] = await readFile(join(coverDir, cover), 'base64').catch(() => '')
+  if (coverDir) {
+    for (const cover of usedImages(db)) {
+      backup.covers[cover] = await readFile(join(coverDir, cover), 'base64').catch(() => '')
+    }
   }
+  return backup
+}
+
+export async function writeBackup(db: DatabaseSync, coverDir: string, file: string) {
+  const backup = await collect(db, coverDir)
+  // A backup file says where the documents are on this device.
+  const local = localPaths(coverDir)
+  backup.tables.documents = backup.tables.documents.map((d) => ({ ...d, path: local.find(d.id as number, d.path as string) }))
   await writeFile(file, JSON.stringify(backup))
 }
 
+export const snapshot = async (db: DatabaseSync) => JSON.stringify(await collect(db, null))
+
 export async function readBackup(db: DatabaseSync, coverDir: string, file: string) {
-  const backup = JSON.parse(await readFile(file, 'utf8')) as Backup
+  await restore(db, coverDir, await readFile(file, 'utf8'))
+}
+
+/** Replaces the journal with a backup or a snapshot. Secrets of this device are kept. */
+export async function restore(db: DatabaseSync, coverDir: string, text: string) {
+  const backup = JSON.parse(text) as Backup
   if (backup.app !== 'my-journal' || backup.version > MIGRATIONS.length) throw new Error('Not a compatible backup')
 
   for (const [name, data] of Object.entries(backup.covers)) {

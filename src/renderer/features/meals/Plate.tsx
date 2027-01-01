@@ -1,6 +1,7 @@
 import { useState, type PointerEvent } from 'react'
 import type { Meal } from '../../../shared/types'
 import { coverUrl } from '../../core/items'
+import { LocalImage } from '../../core/LocalImage'
 
 type Crop = Pick<Meal, 'picture' | 'zoom' | 'x' | 'y'>
 
@@ -36,7 +37,7 @@ export function Plate({ crop, name, onMove }: { crop: Crop; name: string; onMove
     <span className="plate">
       <span className={`food ${onMove && crop.picture ? 'movable' : ''}`} onPointerDown={grab}>
         {crop.picture ? (
-          <img
+          <LocalImage
             src={coverUrl(crop.picture)}
             alt={name}
             draggable={false}
