@@ -20,6 +20,21 @@ const happens = (event: JournalEvent, date: string, skipped: Set<string>) => {
   return !skipped.has(`${event.id}:${date}`) && occursOn(asTask(event), date)
 }
 
+/**
+ * Where a series must start so that `date` stays one of its dates after an edit. `start` is kept when it
+ * already gives that date; otherwise it is the first later day that does, so earlier dates are not lost.
+ */
+export function startKeeping(event: JournalEvent, start: string, date: string) {
+  const gives = (from: string) => {
+    const task = asTask({ ...event, date: from })
+    return occursOn(task, from) && occursOn(task, date)
+  }
+  if (occursOn(asTask({ ...event, date: start }), date)) return start
+  let from = start
+  while (from < date && !gives(from)) from = addDays(from, 1)
+  return from
+}
+
 const skippedSet = (exceptions: EventException[]) => new Set(exceptions.map((e) => `${e.eventId}:${e.date}`))
 
 const byTime = (a: Occurrence, b: Occurrence) =>

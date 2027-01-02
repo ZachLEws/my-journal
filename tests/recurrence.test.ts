@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, addMonths, daysInMonth } from '../src/shared/dates'
+import { startKeeping } from '../src/shared/events'
 import { nextOccurrence, occursOn, taskState } from '../src/shared/recurrence'
-import type { Task } from '../src/shared/types'
+import type { JournalEvent, Task } from '../src/shared/types'
 
 const task = (patch: Partial<Task>): Task => ({
   id: 1, name: 'x', frequency: 'daily', interval: 1, unit: 'day', weekday: 1,
@@ -60,5 +61,23 @@ describe('recurrence', () => {
     expect(taskState(t, new Set(), '2027-01-04').state).toBe('due')
     expect(taskState(t, new Set(), '2027-01-06').state).toBe('overdue')
     expect(taskState(t, new Set(['2027-01-04']), '2027-01-06').state).toBe('done')
+  })
+})
+
+describe('editing a series from one of its dates', () => {
+  const event = (patch: Partial<JournalEvent>): JournalEvent => ({
+    id: 1, title: 'x', date: '2027-01-04', time: '', categoryId: null, notes: '',
+    repeat: 'weekly', repeatInterval: 2, repeatUnit: 'week', repeatUntil: '', ...patch
+  })
+  const start = (patch: Partial<JournalEvent>, date: string) => startKeeping(event(patch), '2027-01-04', date)
+
+  it('keeps that date when the rhythm changes', () => {
+    expect(start({ repeat: 'biweekly' }, '2027-01-11')).toBe('2027-01-11')
+    expect(start({ repeat: 'custom', repeatUnit: 'day', repeatInterval: 3 }, '2027-01-18')).toBe('2027-01-06')
+  })
+
+  it('leaves the start alone when the date is already one of them', () => {
+    expect(start({ repeat: 'biweekly' }, '2027-01-18')).toBe('2027-01-04')
+    expect(startKeeping(event({ repeat: 'monthly' }), '2027-01-31', '2027-02-28')).toBe('2027-01-31')
   })
 })

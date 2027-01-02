@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { JournalEvent, Repeat, Unit, Work } from '../../../shared/types'
 import { addDays, daysBetween } from '../../../shared/dates'
+import { startKeeping } from '../../../shared/events'
 import { formatDate } from '../../core/i18n'
 import { Modal } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
@@ -47,7 +48,8 @@ export function EventForm({ editing, onClose }: { editing: Editing; onClose: () 
     else {
       // Changing the date of one occurrence moves the whole series by as much.
       const days = daysBetween(editing.date, saved.date)
-      await act(api.moveSeries({ ...saved, date: addDays(series.date, days) }, days))
+      const start = startKeeping(saved, addDays(series.date, days), saved.date)
+      await act(api.moveSeries({ ...saved, date: start }, days))
     }
     onClose()
   }
