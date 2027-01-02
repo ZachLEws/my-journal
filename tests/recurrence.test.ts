@@ -29,6 +29,7 @@ describe('recurrence', () => {
     // 2027-01-01 is a Friday.
     expect(dates(task({ frequency: 'weekly' }), '2026-12-31', 2)).toEqual(['2027-01-04', '2027-01-11'])
     expect(dates(task({ frequency: 'biweekly' }), '2026-12-31', 3)).toEqual(['2027-01-04', '2027-01-18', '2027-02-01'])
+    expect(dates(task({ frequency: 'twoofthree' }), '2026-12-31', 5)).toEqual(['2027-01-04', '2027-01-11', '2027-01-25', '2027-02-01', '2027-02-15'])
   })
   it('monthly on the 31st falls on the last day of short months', () => {
     expect(dates(task({ frequency: 'monthly', dayOfMonth: 31 }), '2026-12-31', 3)).toEqual(['2027-01-31', '2027-02-28', '2027-03-31'])

@@ -19,8 +19,8 @@ export function TaskForm({ initial, onClose }: { initial: Task; onClose: () => v
   const set = (patch: Partial<Task>) => setTask({ ...task, ...patch })
   const { frequency, unit } = task
   const custom = frequency === 'custom'
-  const byWeekday = frequency === 'weekly' || frequency === 'biweekly' || (custom && unit === 'week')
-  const byDay = !['daily', 'weekly', 'biweekly'].includes(frequency) && (!custom || unit === 'month')
+  const byWeekday = frequency === 'weekly' || frequency === 'biweekly' || frequency === 'twoofthree' || (custom && unit === 'week')
+  const byDay = !['daily', 'weekly', 'biweekly', 'twoofthree'].includes(frequency) && (!custom || unit === 'month')
 
   /** Month lists must match the frequency, so they are reset when it changes. */
   function changeFrequency(next: Frequency) {

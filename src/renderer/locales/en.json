@@ -158,6 +158,7 @@
     "daily": "Daily",
     "weekly": "Weekly",
     "biweekly": "Every 2 weeks",
+    "twoofthree": "2 weeks out of 3",
     "monthly": "Monthly",
     "bimonthly": "Every 2 months",
     "quarterly": "Every 3 months (quarterly)",
@@ -263,7 +264,9 @@
     "never": "Does not repeat",
     "until": "Until (optional)",
     "editAll": "This event repeats: changes apply to all its dates.",
-    "delete": "“{{name}}” repeats. All its dates will be deleted."
+    "delete": "“{{name}}” repeats. Delete only {{date}}, or all its dates?",
+    "deleteOne": "This date only",
+    "deleteAll": "All dates"
   },
   "index": {
     "soon": "Coming up",

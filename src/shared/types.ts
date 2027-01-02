@@ -66,7 +66,7 @@ export interface JournalEvent {
 export interface EventException { eventId: number; date: string }
 
 export type Frequency =
-  | 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'bimonthly'
+  | 'daily' | 'weekly' | 'biweekly' | 'twoofthree' | 'monthly' | 'bimonthly'
   | 'quarterly' | 'fourmonthly' | 'semiannual' | 'yearly' | 'custom'
 
 export interface Task {

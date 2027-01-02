@@ -158,6 +158,7 @@
     "daily": "Chaque jour",
     "weekly": "Chaque semaine",
     "biweekly": "Aux 2 semaines",
+    "twoofthree": "2 semaines sur 3",
     "monthly": "Chaque mois",
     "bimonthly": "Aux 2 mois",
     "quarterly": "Aux 3 mois (trimestriel)",
@@ -263,7 +264,9 @@
     "never": "Ne se répète pas",
     "until": "Jusqu’au (facultatif)",
     "editAll": "Cet événement se répète : les changements s’appliquent à toutes ses dates.",
-    "delete": "« {{name}} » se répète. Toutes ses dates seront supprimées."
+    "delete": "« {{name}} » se répète. Supprimer seulement le {{date}}, ou toutes ses dates ?",
+    "deleteOne": "Cette date seulement",
+    "deleteAll": "Toutes les dates"
   },
   "index": {
     "soon": "À venir",

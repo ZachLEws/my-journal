@@ -2,7 +2,7 @@ import type { Frequency, Task } from './types'
 import { addDays, daysBetween, daysInMonth, parts, weekday } from './dates'
 
 export const FREQUENCIES: Frequency[] = [
-  'daily', 'weekly', 'biweekly', 'monthly', 'bimonthly',
+  'daily', 'weekly', 'biweekly', 'twoofthree', 'monthly', 'bimonthly',
   'quarterly', 'fourmonthly', 'semiannual', 'yearly', 'custom'
 ]
 
@@ -24,6 +24,8 @@ export function occursOn(task: Task, date: string): boolean {
       return everyNWeeks(1)
     case 'biweekly':
       return everyNWeeks(2)
+    case 'twoofthree': // two weeks in a row, then one off
+      return everyNWeeks(1) && daysBetween(firstWeekday, date) % 21 < 14
     case 'semiannual':
     case 'yearly':
       return onDay && task.months.includes(month)

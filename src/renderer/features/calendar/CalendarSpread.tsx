@@ -242,11 +242,14 @@ export function CalendarSpread() {
       {editing && <EventForm editing={editing} onClose={() => setEditing(null)} />}
       {deleting && (
         <Modal title={t('common.confirmTitle')} onClose={() => setDeleting(null)}>
-          <p>{t('repeat.delete', { name: deleting.event.title })}</p>
+          <p>{t('repeat.delete', { name: deleting.event.title, date: formatDate(deleting.date, { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>
           <div className="actions">
             <button onClick={() => setDeleting(null)}>{t('common.cancel')}</button>
+            <button className="danger" onClick={() => void act(api.skipOccurrence(deleting.event.id, deleting.date)).then(() => setDeleting(null))}>
+              {t('repeat.deleteOne')}
+            </button>
             <button className="danger" onClick={() => void act(api.deleteEvent(deleting.event.id)).then(() => setDeleting(null))}>
-              {t('common.delete')}
+              {t('repeat.deleteAll')}
             </button>
           </div>
         </Modal>

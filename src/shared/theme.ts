@@ -4,7 +4,7 @@ export const DEFAULT_THEME: Theme = { paper: '#fdeef1', accent: '#b8466a', bindi
 export const DEFAULT_FURNITURE: Furniture = { bookcase: '#b9788a', film: '#3d222c' }
 
 export const PERIOD_COLORS: Record<Frequency, string> = {
-  daily: '#c2577a', weekly: '#7b8f5e', biweekly: '#4f8a8b', monthly: '#6f7fb8', bimonthly: '#8b6a96',
+  daily: '#c2577a', weekly: '#7b8f5e', biweekly: '#4f8a8b', twoofthree: '#5b7f6a', monthly: '#6f7fb8', bimonthly: '#8b6a96',
   quarterly: '#c07a45', fourmonthly: '#a8785f', semiannual: '#b0567a', yearly: '#b8892f', custom: '#7d6b74'
 }
 
