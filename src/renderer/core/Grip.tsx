@@ -8,12 +8,13 @@ import { api, useStore } from './store'
  * The handle that drags a row to another place in its list. Rows carry `data-sort={group}` and
  * `data-id`; `ids` are those of the group, as shown. Pointer events, so that a finger works too.
  */
-export function Grip({ list, group = list, id, ids, name }: {
+export function Grip({ list, group = list, id, ids, name, save }: {
   list: Ordered
   group?: string
   id: number
   ids: number[]
   name: string
+  save?: (ids: number[]) => Promise<unknown> // when the order shown is kept some other way
 }) {
   const { t } = useTranslation()
   const { act } = useStore()
@@ -23,7 +24,7 @@ export function Grip({ list, group = list, id, ids, name }: {
     if (to < 0 || to >= ids.length || to === from) return
     const next = ids.filter((other) => other !== id)
     next.splice(to, 0, id)
-    void act(api.reorder(list, next))
+    void act(save ? save(next) : api.reorder(list, next))
   }
 
   const drag = (start: PointerEvent<HTMLButtonElement>) => {

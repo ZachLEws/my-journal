@@ -47,7 +47,7 @@ export interface Category {
 }
 
 /** The lists that can be put in any order. */
-export type Ordered = 'categories' | 'legend' | 'boards' | 'thoughtCategories' | 'courses' | 'todos'
+export type Ordered = 'categories' | 'legend' | 'boards' | 'thoughtCategories' | 'todos'
 
 export type Repeat = '' | 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'yearly' | 'custom'
 export type Unit = 'day' | 'week' | 'month'

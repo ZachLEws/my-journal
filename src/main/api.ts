@@ -73,7 +73,7 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
       ).map((b) => ({ ...b, isCalendar: Boolean(b.isCalendar) })),
       legend: all(db, 'SELECT id, board_id AS boardId, color, label FROM legend ORDER BY position IS NULL, position, id'),
       marks: all(db, 'SELECT board_id AS boardId, date, legend_id AS legendId FROM marks'),
-      categories: all(db, 'SELECT id, name, color, parent_id AS parentId, course_id AS courseId FROM categories ORDER BY position IS NULL, position, name'),
+      categories: all(db, 'SELECT id, name, color, parent_id AS parentId, course_id AS courseId FROM categories ORDER BY position IS NULL, position, course_id IS NULL, name COLLATE NOCASE'),
       events: all<JournalEvent>(
         db,
         `SELECT id, title, date, time, category_id AS categoryId, notes, repeat, repeat_interval AS repeatInterval,
@@ -152,13 +152,8 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
     },
     deleteCategory(id) {
       transaction(db, () => {
-        // Events of a subcategory move up; subcategories of a category go with it.
-        run(
-          db,
-          `UPDATE events SET category_id = (SELECT parent_id FROM categories WHERE id = ?)
-           WHERE category_id = ? AND (SELECT parent_id FROM categories WHERE id = ?) IS NOT NULL`,
-          id, id, id
-        )
+        // Subcategories go with their category, and events with either.
+        run(db, 'DELETE FROM events WHERE category_id IN (SELECT id FROM categories WHERE id = ? OR parent_id = ?)', id, id)
         remove('categories', id)
       })
     },

@@ -30,7 +30,12 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 }
 
 /** A delete button that asks first. */
-export function DeleteButton({ name, onConfirm, small }: { name: string; onConfirm: () => void; small?: boolean }) {
+export function DeleteButton({ name, onConfirm, small, message }: {
+  name: string
+  onConfirm: () => void
+  small?: boolean
+  message?: string // when more than the thing itself goes
+}) {
   const { t } = useTranslation()
   const [asking, setAsking] = useState(false)
   return (
@@ -40,7 +45,7 @@ export function DeleteButton({ name, onConfirm, small }: { name: string; onConfi
       </button>
       {asking && (
         <Modal title={t('common.confirmTitle')} onClose={() => setAsking(false)}>
-          <p>{t('common.confirmDelete', { name })}</p>
+          <p>{message ?? t('common.confirmDelete', { name })}</p>
           <div className="actions">
             <button type="button" onClick={() => setAsking(false)}>{t('common.cancel')}</button>
             <button

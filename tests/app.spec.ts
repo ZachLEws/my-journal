@@ -178,7 +178,8 @@ test('calendar: mood color, subcategories and repeating events', async () => {
 
   await day.click()
   await button('Delete').click()
-  await button('Only this one').click()
+  await expect(dialog()).toContainText('All its dates will be deleted')
+  await dialog().getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(dialog().getByText('Science class')).toHaveCount(0)
   await button('Close').click()
   await expect(day.locator('.chip')).toHaveCount(0)

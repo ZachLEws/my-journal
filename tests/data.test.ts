@@ -96,17 +96,20 @@ describe('data', () => {
     expect(api().load().boards.filter((b) => b.isCalendar).map((b) => b.name)).toEqual(['Sleep'])
   })
 
-  it('moves events up when a subcategory is deleted, and uncategorizes them with the category', () => {
+  it('deletes the events of a deleted category and of its subcategories', () => {
     const school = api().saveCategory({ id: 0, name: 'School', color: '#000000', parentId: null })
     const exams = api().saveCategory({ id: 0, name: 'Exams', color: '#000000', parentId: school })
     api().saveEvent(event({ categoryId: exams }))
+    api().saveEvent(event({ title: 'Meeting', categoryId: school }))
+    api().saveEvent(event({ title: 'Loose' }))
     api().deleteCategory(exams)
-    expect(api().load().events[0].categoryId).toBe(school)
+    expect(api().load().events.map((e) => e.title)).toEqual(['Meeting', 'Loose'])
 
-    api().saveCategory({ id: 0, name: 'Labs', color: '#000000', parentId: school })
+    const labs = api().saveCategory({ id: 0, name: 'Labs', color: '#000000', parentId: school })
+    api().saveEvent(event({ categoryId: labs, repeat: 'yearly' }))
     api().deleteCategory(school)
     expect(api().load().categories).toEqual([])
-    expect(api().load().events[0].categoryId).toBeNull()
+    expect(api().load().events.map((e) => e.title)).toEqual(['Loose'])
   })
 
   it('changes or deletes one date of a series, or moves all of it', () => {

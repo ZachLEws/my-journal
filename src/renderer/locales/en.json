@@ -113,6 +113,7 @@
     "noBoard": "No board yet."
   },
   "calendar": {
+    "deleteCategory": "Delete “{{name}}”? Its subcategories and all their events are deleted too.",
     "addIn": "Add in {{name}}",
     "group_exam": "Exams",
     "group_work": "Assignments",
@@ -261,10 +262,8 @@
     "label": "Repeats",
     "never": "Does not repeat",
     "until": "Until (optional)",
-    "scope": "Change the event of {{date}}",
-    "one": "Only this one",
-    "all": "The whole series",
-    "delete": "“{{name}}” repeats. What do you want to delete?"
+    "editAll": "This event repeats: changes apply to all its dates.",
+    "delete": "“{{name}}” repeats. All its dates will be deleted."
   },
   "index": {
     "soon": "Coming up",
@@ -326,6 +325,7 @@
     "writing": "Writing"
   },
   "school": {
+    "deleteCourse": "Delete “{{name}}”? Its work, exams and calendar events are deleted too.",
     "work": "Work",
     "exam": "Exam",
     "addCourse": "Add a course",

@@ -270,6 +270,32 @@ test('subjects on the calendar: colors, their own pop-up and dragging', async ()
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 })
   await page.mouse.up()
   await expect(subjects.first()).toHaveAttribute('data-category', before[1]!)
+
+  // A category of one's own can go between and above the subjects.
+  await button('+ New category').click()
+  await dialog().getByLabel('Name').fill('Home')
+  await save()
+  const sections = page.locator('.categories > section[data-sort=categories]')
+  await expect(sections.last()).toHaveAttribute('data-category', 'Home')
+  await sections.last().locator('.grip-handle').press('ArrowUp')
+  await expect(sections.nth(1)).toHaveAttribute('data-category', 'Home')
+  const grip = (await sections.nth(1).locator('.grip-handle').boundingBox())!
+  const top = (await sections.nth(0).locator('h3').first().boundingBox())!
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(top.x + top.width / 2, top.y + top.height / 2, { steps: 8 })
+  await page.mouse.up()
+  await expect(sections.first()).toHaveAttribute('data-category', 'Home')
+  // Three rows show, and a fourth is reached by scrolling.
+  const exams = english.locator('[data-kind=exam]')
+  for (const title of ['Quiz 1', 'Quiz 2', 'Quiz 3']) {
+    await exams.locator('h3 button').click()
+    await dialog().getByLabel('Title').fill(title)
+    await save()
+  }
+  const rows = exams.locator('ul')
+  await expect(rows.locator('li')).toHaveCount(4)
+  expect(await rows.evaluate((e) => [e.clientHeight, e.scrollHeight])).toEqual([72, 96])
   await shot('calendar-subjects')
 })
 

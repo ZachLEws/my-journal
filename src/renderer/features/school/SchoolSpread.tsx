@@ -29,16 +29,23 @@ export function SchoolSpread({ spread }: { spread: number }) {
   const short = (date: string) => (date ? formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' }) : '')
   const blank = (courseId: number, kind: Work['kind']): Work => ({ id: 0, courseId, kind, title: '', date: '', notes: '', ideas: '' })
 
+  /** Courses are ordered with the calendar categories: they trade the places they already have there. */
+  const arrange = (courseIds: number[]) => {
+    const top = journal.categories.filter((c) => c.parentId === null)
+    const moved = courseIds.map((id) => top.find((c) => c.courseId === id)!.id)
+    return api.reorder('categories', top.map((c) => (c.courseId ? moved.shift()! : c.id)))
+  }
+
   const blocks = (page: ReturnType<typeof listPages>[number] = []) =>
     page.map(({ key, items }) => (
       <section key={key.id} className="course" data-course={key.name} data-sort="courses" data-id={key.id}>
         <h2 style={{ borderColor: courseColorOf(journal.categories, key.id) }}>
-          <Grip list="courses" id={key.id} ids={journal.courses.map((c) => c.id)} name={key.name} />
+          <Grip list="categories" group="courses" id={key.id} ids={journal.courses.map((c) => c.id)} name={key.name} save={arrange} />
           <span>{key.name}</span>
           <button className="icon add-work" onClick={() => setWork(blank(key.id, 'work'))}>+ {t('school.work')}</button>
           <button className="icon add-exam" onClick={() => setWork(blank(key.id, 'exam'))}>+ {t('school.exam')}</button>
           <button className="icon" onClick={() => setCourse(key)} aria-label={`${t('common.edit')} ${key.name}`}><Icon name="edit" size={15} /></button>
-          <DeleteButton small name={key.name} onConfirm={() => void act(api.deleteRecord('course', key.id))} />
+          <DeleteButton small name={key.name} message={t('school.deleteCourse', { name: key.name })} onConfirm={() => void act(api.deleteRecord('course', key.id))} />
         </h2>
         {items.map((w) => {
           const { done } = progressOf(journal.todos.filter((todo) => todo.workId === w.id))

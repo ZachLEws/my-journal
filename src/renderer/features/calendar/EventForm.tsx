@@ -24,10 +24,8 @@ export function EventForm({ editing, onClose }: { editing: Editing; onClose: () 
   const { t } = useTranslation()
   const { journal, act } = useStore()
   const series = editing.event.id && editing.event.repeat ? editing.event : null
-  const [scope, setScope] = useState<'one' | 'all'>('one')
   const [event, setEvent] = useState({ ...editing.event, date: editing.date })
   const set = (patch: Partial<JournalEvent>) => setEvent({ ...event, ...patch })
-  const onlyOne = series !== null && scope === 'one'
 
   const saving = useRef(false)
   const [work, setWork] = useState<Work | null>(null)
@@ -44,8 +42,8 @@ export function EventForm({ editing, onClose }: { editing: Editing; onClose: () 
     if (saving.current) return
     saving.current = true
     const saved = { ...event, title: event.title.trim() }
-    if (!series) await act(api.saveEvent(saved))
-    else if (onlyOne) await act(api.detachOccurrence(series.id, editing.date, saved))
+    // Without a repetition it is a single event, on the date shown.
+    if (!series || !saved.repeat) await act(api.saveEvent(saved))
     else {
       // Changing the date of one occurrence moves the whole series by as much.
       const days = daysBetween(editing.date, saved.date)
@@ -64,17 +62,7 @@ export function EventForm({ editing, onClose }: { editing: Editing; onClose: () 
           if (event.title.trim()) void submit()
         }}
       >
-        {series && (
-          <fieldset>
-            <legend>{t('repeat.scope', { date: formatDate(editing.date, { day: 'numeric', month: 'long' }) })}</legend>
-            {(['one', 'all'] as const).map((s) => (
-              <label key={s} className="check">
-                <input type="radio" name="scope" checked={scope === s} onChange={() => setScope(s)} />
-                {t(`repeat.${s}`)}
-              </label>
-            ))}
-          </fieldset>
-        )}
+        {series && <p className="hint">{t('repeat.editAll')}</p>}
         <label>
           {t('fields.title')}
           <input autoFocus required value={event.title} onChange={(e) => set({ title: e.target.value })} />
@@ -90,54 +78,43 @@ export function EventForm({ editing, onClose }: { editing: Editing; onClose: () 
           {t('fields.category')}
           <select value={event.categoryId ?? ''} onChange={(e) => choose(e.target.value)}>
             <option value="">{t('calendar.noCategory')}</option>
-            {journal.courses.flatMap((course) => {
-              const category = journal.categories.find((c) => c.courseId === course.id)
-              if (!category) return []
-              return [
-                <option key={category.id} value={category.id}>{category.name}</option>,
-                // Something already on the calendar stays an event.
-                ...(editing.event.id ? [] : (['exam', 'work'] as const).map((kind) => (
-                  <option key={`${kind}:${course.id}`} value={`${kind}:${course.id}`}>{`${category.name} › ${t(`calendar.group_${kind}`)}`}</option>
-                )))
-              ]
-            })}
-            {tree(journal.categories.filter((c) => !c.courseId)).flatMap(({ category, subs }) => [
+            {tree(journal.categories).flatMap(({ category, subs }) => [
               <option key={category.id} value={category.id}>{category.name}</option>,
-              ...subs.map((s) => <option key={s.id} value={s.id}>{`${category.name} › ${s.name}`}</option>)
+              ...subs.map((s) => <option key={s.id} value={s.id}>{`${category.name} › ${s.name}`}</option>),
+              // A subject has its exams and assignments. Something already on the calendar stays an event.
+              ...(category.courseId && !editing.event.id ? (['exam', 'work'] as const).map((kind) => (
+                <option key={`${kind}:${category.courseId}`} value={`${kind}:${category.courseId}`}>{`${category.name} › ${t(`calendar.group_${kind}`)}`}</option>
+              )) : [])
             ])}
           </select>
         </label>
-        {!onlyOne && (
-          <>
+        <label>
+          {t('repeat.label')}
+          <select value={event.repeat} onChange={(e) => set({ repeat: e.target.value as Repeat })}>
+            {(['', 'daily', 'weekly', 'biweekly', 'monthly', 'yearly', 'custom'] as const).map((r) => (
+              <option key={r} value={r}>{r ? t(`frequency.${r}`) : t('repeat.never')}</option>
+            ))}
+          </select>
+        </label>
+        {event.repeat === 'custom' && (
+          <div className="row">
             <label>
-              {t('repeat.label')}
-              <select value={event.repeat} onChange={(e) => set({ repeat: e.target.value as Repeat })}>
-                {(['', 'daily', 'weekly', 'biweekly', 'monthly', 'yearly', 'custom'] as const).map((r) => (
-                  <option key={r} value={r}>{r ? t(`frequency.${r}`) : t('repeat.never')}</option>
-                ))}
+              {t('cleaning.every')}
+              <input type="number" min={1} max={120} required value={event.repeatInterval} onChange={(e) => set({ repeatInterval: Number(e.target.value) })} />
+            </label>
+            <label>
+              {t('cleaning.unit')}
+              <select value={event.repeatUnit} onChange={(e) => set({ repeatUnit: e.target.value as Unit })}>
+                {(['day', 'week', 'month'] as const).map((u) => <option key={u} value={u}>{t(`unit.${u}`)}</option>)}
               </select>
             </label>
-            {event.repeat === 'custom' && (
-              <div className="row">
-                <label>
-                  {t('cleaning.every')}
-                  <input type="number" min={1} max={120} required value={event.repeatInterval} onChange={(e) => set({ repeatInterval: Number(e.target.value) })} />
-                </label>
-                <label>
-                  {t('cleaning.unit')}
-                  <select value={event.repeatUnit} onChange={(e) => set({ repeatUnit: e.target.value as Unit })}>
-                    {(['day', 'week', 'month'] as const).map((u) => <option key={u} value={u}>{t(`unit.${u}`)}</option>)}
-                  </select>
-                </label>
-              </div>
-            )}
-            {event.repeat && (
-              <label>
-                {t('repeat.until')}
-                <input type="date" min={event.date} value={event.repeatUntil} onChange={(e) => set({ repeatUntil: e.target.value })} />
-              </label>
-            )}
-          </>
+          </div>
+        )}
+        {event.repeat && (
+          <label>
+            {t('repeat.until')}
+            <input type="date" min={event.date} value={event.repeatUntil} onChange={(e) => set({ repeatUntil: e.target.value })} />
+          </label>
         )}
         <label>
           {t('fields.notes')}

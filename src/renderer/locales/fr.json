@@ -113,6 +113,7 @@
     "noBoard": "Aucun tableau pour le moment."
   },
   "calendar": {
+    "deleteCategory": "Supprimer « {{name}} » ? Ses sous-catégories et tous leurs événements sont aussi supprimés.",
     "addIn": "Ajouter dans {{name}}",
     "group_exam": "Examens",
     "group_work": "Travaux",
@@ -261,10 +262,8 @@
     "label": "Répétition",
     "never": "Ne se répète pas",
     "until": "Jusqu’au (facultatif)",
-    "scope": "Modifier l’événement du {{date}}",
-    "one": "Seulement celui-ci",
-    "all": "Toute la série",
-    "delete": "« {{name}} » se répète. Que voulez-vous supprimer ?"
+    "editAll": "Cet événement se répète : les changements s’appliquent à toutes ses dates.",
+    "delete": "« {{name}} » se répète. Toutes ses dates seront supprimées."
   },
   "index": {
     "soon": "À venir",
@@ -326,6 +325,7 @@
     "writing": "Écriture"
   },
   "school": {
+    "deleteCourse": "Supprimer « {{name}} » ? Ses travaux, ses examens et ses événements au calendrier sont aussi supprimés.",
     "work": "Travail",
     "exam": "Examen",
     "addCourse": "Ajouter un cours",

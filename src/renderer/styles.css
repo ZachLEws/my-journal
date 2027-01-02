@@ -180,7 +180,9 @@ dd { margin: 0; }
 .day-number.mood { font-weight: 600; }
 .chip { color: #fff; border-radius: 2px; padding: 0 4px; font-size: 10.5px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #0009; flex: none; }
 .more { font-size: 10.5px; color: var(--muted); }
-.categories ul { list-style: none; padding: 0 0 0 12px; margin: 0; }
+.categories ul { list-style: none; padding: 0 0 0 12px; margin: 0; max-height: 72px; overflow-y: auto; scrollbar-width: thin; }
+/* Three rows show; the rest is reached by scrolling. */
+.categories li { height: 24px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .categories h3 { display: flex; gap: 2px; align-items: center; border-left: 6px solid var(--muted); padding-left: 7px; }
 .categories h3 > span { flex: 1; font: 700 21px var(--hand); }
 .subcategory { margin-left: 18px; }

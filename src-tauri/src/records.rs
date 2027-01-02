@@ -63,9 +63,12 @@ pub fn load(db: &Connection, journal: &mut Map<String, Value>) -> Result<()> {
             if name == "document" { &[("workId", "work_id"), ("role", "role"), ("path", "path")] } else { &[] };
         let columns: Vec<String> =
             fields.iter().chain(extra).map(|(field, column)| format!("{column} AS {field}")).collect();
-        // Until they have been arranged by hand, courses go by name and the others by age.
+        // Courses take the place of their calendar category. Until arranged by hand, they go by name and the others by age.
         let order = match name {
-            "course" => "position IS NULL, position, name COLLATE NOCASE",
+            "course" => {
+                "(SELECT position FROM categories WHERE course_id = courses.id) IS NULL,
+                 (SELECT position FROM categories WHERE course_id = courses.id), name COLLATE NOCASE"
+            }
             "todo" | "thoughtCategory" => "position IS NULL, position, id",
             _ => "id",
         };
@@ -169,7 +172,7 @@ fn follow_course(db: &Connection, course: i64, record: &Map<String, Value>) -> R
 /// Puts a list in the order of the ids given.
 pub fn reorder(db: &Connection, list: &str, ids: &[Value]) -> Result<()> {
     let table = match list {
-        "categories" | "legend" | "boards" | "courses" | "todos" => list,
+        "categories" | "legend" | "boards" | "todos" => list,
         "thoughtCategories" => "thought_categories",
         _ => return Err("Unknown list".into()),
     };
@@ -245,7 +248,15 @@ pub fn save_record(db: &Connection, name: &str, mut record: Map<String, Value>) 
 }
 
 pub fn delete_record(db: &Connection, name: &str, id: i64) -> Result<()> {
-    run(db, &format!("DELETE FROM {} WHERE id = ?", kind(name)?.0), &[id.into()])
+    let table = kind(name)?.0;
+    transaction(db, || {
+        // The category of a course goes with it, and so do the events in it.
+        if name == "course" {
+            let query = "DELETE FROM events WHERE category_id IN (SELECT id FROM categories WHERE course_id = ?)";
+            run(db, query, &[id.into()])?;
+        }
+        run(db, &format!("DELETE FROM {table} WHERE id = ?"), &[id.into()])
+    })
 }
 
 fn column(journal: &Journal, query: &str, id: i64) -> Result<String> {

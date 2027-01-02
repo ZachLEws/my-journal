@@ -33,11 +33,12 @@ export const MAX_LINKS = 5
 
 const ORDERED: Record<Ordered, string> = {
   categories: 'categories', legend: 'legend', boards: 'boards', thoughtCategories: 'thought_categories',
-  courses: 'courses', todos: 'todos'
+  todos: 'todos'
 }
-// Until they have been arranged by hand, courses go by name and the others by age.
+// Courses take the place of their calendar category. Until arranged by hand, they go by name and the others by age.
+const PLACE = '(SELECT position FROM categories WHERE course_id = courses.id)'
 const ORDER: Partial<Record<Kind, string>> = {
-  course: 'position IS NULL, position, name COLLATE NOCASE',
+  course: `${PLACE} IS NULL, ${PLACE}, name COLLATE NOCASE`,
   todo: 'position IS NULL, position, id',
   thoughtCategory: 'position IS NULL, position, id'
 }
@@ -135,7 +136,13 @@ export function createRecords(db: DatabaseSync, host: Host) {
       if (!table) throw new Error('Unknown list')
       transaction(db, () => ids.forEach((id, i) => run(db, `UPDATE ${table} SET position = ? WHERE id = ?`, i, id)))
     },
-    deleteRecord: (kind, id) => void run(db, `DELETE FROM ${KINDS[kind].table} WHERE id = ?`, id),
+    deleteRecord(kind, id) {
+      transaction(db, () => {
+        // The category of a course goes with it, and so do the events in it.
+        if (kind === 'course') run(db, 'DELETE FROM events WHERE category_id IN (SELECT id FROM categories WHERE course_id = ?)', id)
+        run(db, `DELETE FROM ${KINDS[kind].table} WHERE id = ?`, id)
+      })
+    },
 
     async addDocuments(workId, role) {
       for (const path of await host.pickFiles()) {

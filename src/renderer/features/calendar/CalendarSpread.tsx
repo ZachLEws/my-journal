@@ -245,11 +245,8 @@ export function CalendarSpread() {
           <p>{t('repeat.delete', { name: deleting.event.title })}</p>
           <div className="actions">
             <button onClick={() => setDeleting(null)}>{t('common.cancel')}</button>
-            <button className="danger" onClick={() => void act(api.skipOccurrence(deleting.event.id, deleting.date)).then(() => setDeleting(null))}>
-              {t('repeat.one')}
-            </button>
             <button className="danger" onClick={() => void act(api.deleteEvent(deleting.event.id)).then(() => setDeleting(null))}>
-              {t('repeat.all')}
+              {t('common.delete')}
             </button>
           </div>
         </Modal>

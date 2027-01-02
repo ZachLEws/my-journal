@@ -182,19 +182,33 @@ describe('course categories and ordering', () => {
     expect(own().map((c) => c.name)).toEqual(['Maths'])
   })
 
-  it('keeps the order chosen by hand, new ones going last', () => {
-    const ids = ['b', 'c', 'a'].map((name) => api().saveRecord('course', { id: 0, name }))
-    const names = () => api().load().courses.map((c) => c.name)
-    expect(names()).toEqual(['a', 'b', 'c'])
-    api().reorder('courses', [ids[1], ids[2], ids[0]])
-    api().saveRecord('course', { id: 0, name: '0' })
-    expect(names()).toEqual(['c', 'a', 'b', '0'])
+  it('mixes courses and categories in the order chosen by hand, new ones going last', () => {
+    const english = api().saveRecord('course', { id: 0, name: 'english' })
+    const art = api().saveRecord('course', { id: 0, name: 'Art' })
+    const home = api().saveCategory({ id: 0, name: 'Home', color: '#112233', parentId: null })
+    const names = () => api().load().categories.map((c) => c.name)
+    const courses = () => api().load().courses.map((c) => c.name)
+    expect(names()).toEqual(['Art', 'english', 'Home'])
+
+    const id = (course: number) => own().find((c) => c.courseId === course)!.id
+    api().reorder('categories', [id(english), home, id(art)])
+    api().saveCategory({ id: 0, name: 'Gym', color: '#112233', parentId: null })
+    expect(names()).toEqual(['english', 'Home', 'Art', 'Gym'])
+    expect(courses()).toEqual(['english', 'Art'])
     expect(() => api().reorder('items' as never, [1])).toThrow('Unknown list')
+  })
+
+  it('deletes the events of a deleted course', () => {
+    const course = api().saveRecord('course', { id: 0, name: 'English' })
+    const event = { id: 0, title: 'Club', date: '2027-02-01', time: '', categoryId: own()[0].id, notes: '', repeat: 'weekly' as const, repeatInterval: 1, repeatUnit: 'week' as const, repeatUntil: '' }
+    api().saveEvent(event)
+    api().deleteRecord('course', course)
+    expect(api().load().events).toEqual([])
   })
 
   it('restores courses with their categories, also from a backup made before them', async () => {
     const id = api().saveRecord('course', { id: 0, name: 'English' })
-    api().reorder('courses', [id])
+    api().reorder('categories', [own().find((c) => c.courseId === id)!.id])
     const file = join(dir, 'backup.json')
     await writeBackup(db, dir, file)
     await readBackup(db, dir, file)

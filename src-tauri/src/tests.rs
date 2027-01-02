@@ -139,10 +139,8 @@ fn keeps_categories_events_and_series_right() {
     let school = t.id("saveCategory", category("School", Value::Null));
     let exams = t.id("saveCategory", category("Exams", school.into()));
     t.call("saveEvent", json!([event(json!({ "categoryId": exams }))]));
-    t.call("deleteCategory", json!([exams]));
-    assert_eq!(t.load()["events"][0]["categoryId"], school);
     t.call("deleteCategory", json!([school]));
-    assert_eq!(t.load()["events"][0]["categoryId"], Value::Null);
+    assert_eq!(t.load()["events"], json!([]));
 
     let series = event(json!({ "date": "2027-01-04", "repeat": "weekly" }));
     let id = t.id("saveEvent", json!([series]));
@@ -335,7 +333,8 @@ fn gives_courses_a_category_and_keeps_the_chosen_order() {
     let categories = t.load()["categories"].clone();
     assert_ne!(categories[0]["color"], categories[1]["color"]);
 
-    t.call("reorder", json!(["courses", [maths, english]]));
+    let of = |course: i64| categories.as_array().unwrap().iter().find(|c| c["courseId"] == course).unwrap()["id"].clone();
+    t.call("reorder", json!(["categories", [of(maths), of(english)]]));
     assert_eq!(t.load()["courses"][0]["name"], "Maths");
 
     t.call("saveRecord", json!(["course", { "id": english, "name": "Anglais", "color": "#112233" }]));
