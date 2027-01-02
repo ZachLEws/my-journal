@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { JournalEvent, Repeat, Unit, Work } from '../../../shared/types'
-import { addDays, daysBetween } from '../../../shared/dates'
-import { startKeeping } from '../../../shared/events'
+import { editSeries } from '../../../shared/events'
 import { formatDate } from '../../core/i18n'
 import { Modal } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
@@ -25,7 +24,7 @@ export function EventForm({ editing, onClose }: { editing: Editing; onClose: () 
   const { t } = useTranslation()
   const { journal, act } = useStore()
   const series = editing.event.id && editing.event.repeat ? editing.event : null
-  const [event, setEvent] = useState({ ...editing.event, date: editing.date })
+  const [event, setEvent] = useState({ ...editing.event, date: series ? series.date : editing.date })
   const set = (patch: Partial<JournalEvent>) => setEvent({ ...event, ...patch })
 
   const saving = useRef(false)
@@ -43,13 +42,12 @@ export function EventForm({ editing, onClose }: { editing: Editing; onClose: () 
     if (saving.current) return
     saving.current = true
     const saved = { ...event, title: event.title.trim() }
-    // Without a repetition it is a single event, on the date shown.
-    if (!series || !saved.repeat) await act(api.saveEvent(saved))
+    if (!series) await act(api.saveEvent(saved))
+    // Without a repetition it is a single event, on the day that was clicked unless another was chosen.
+    else if (!saved.repeat) await act(api.saveEvent({ ...saved, date: saved.date === series.date ? editing.date : saved.date }))
     else {
-      // Changing the date of one occurrence moves the whole series by as much.
-      const days = daysBetween(editing.date, saved.date)
-      const start = startKeeping(saved, addDays(series.date, days), saved.date)
-      await act(api.moveSeries({ ...saved, date: start }, days))
+      const { date, days } = editSeries(series, saved, editing.date)
+      await act(api.moveSeries({ ...saved, date }, days))
     }
     onClose()
   }
@@ -71,7 +69,7 @@ export function EventForm({ editing, onClose }: { editing: Editing; onClose: () 
         </label>
         <div className="row">
           <label>
-            {t('fields.date')}
+            {t(series ? 'cleaning.startDate' : 'fields.date')}
             <input type="date" required value={event.date} onChange={(e) => set({ date: e.target.value })} />
           </label>
           <TimeField value={event.time} onChange={(time) => set({ time })} />

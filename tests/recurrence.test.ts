@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, addMonths, daysInMonth } from '../src/shared/dates'
-import { startKeeping } from '../src/shared/events'
+import { editSeries, occurrences } from '../src/shared/events'
 import { nextOccurrence, occursOn, taskState } from '../src/shared/recurrence'
 import type { JournalEvent, Task } from '../src/shared/types'
 
@@ -69,7 +69,7 @@ describe('editing a series from one of its dates', () => {
     id: 1, title: 'x', date: '2027-01-04', time: '', categoryId: null, notes: '',
     repeat: 'weekly', repeatInterval: 2, repeatUnit: 'week', repeatUntil: '', ...patch
   })
-  const start = (patch: Partial<JournalEvent>, date: string) => startKeeping(event(patch), '2027-01-04', date)
+  const start = (patch: Partial<JournalEvent>, date: string) => editSeries(event({}), event(patch), date).date
 
   it('keeps that date when the rhythm changes', () => {
     expect(start({ repeat: 'biweekly' }, '2027-01-11')).toBe('2027-01-11')
@@ -78,6 +78,18 @@ describe('editing a series from one of its dates', () => {
 
   it('leaves the start alone when the date is already one of them', () => {
     expect(start({ repeat: 'biweekly' }, '2027-01-18')).toBe('2027-01-04')
-    expect(startKeeping(event({ repeat: 'monthly' }), '2027-01-31', '2027-02-28')).toBe('2027-01-31')
+    expect(editSeries(event({ repeat: 'monthly', date: '2027-01-31' }), event({ repeat: 'monthly', date: '2027-01-31' }), '2027-02-28').date).toBe('2027-01-31')
+  })
+
+  it('makes a series longer without moving its deleted dates', () => {
+    const daily = (date: string) => event({ date, repeat: 'custom', repeatUnit: 'day', repeatInterval: 1, repeatUntil: '2027-02-20' })
+    const { date, days } = editSeries(daily('2027-02-17'), daily('2027-02-15'), '2027-02-17')
+    expect({ date, days }).toEqual({ date: '2027-02-15', days: 0 })
+    const shown = occurrences([daily(date)], [{ eventId: 1, date: '2027-02-18' }], '2027-02-01', '2027-02-28')
+    expect(shown.map((o) => o.date.slice(8))).toEqual(['15', '16', '17', '19', '20'])
+  })
+
+  it('moves deleted dates with a series moved to another weekday', () => {
+    expect(editSeries(event({}), event({ date: '2027-01-05' }), '2027-01-11')).toEqual({ date: '2027-01-05', days: 1 })
   })
 })

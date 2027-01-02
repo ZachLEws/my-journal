@@ -1,5 +1,5 @@
 import type { EventException, JournalEvent, Task } from './types'
-import { addDays, parts, weekday } from './dates'
+import { addDays, daysBetween, parts, weekday } from './dates'
 import { occursOn } from './recurrence'
 
 export interface Occurrence { event: JournalEvent; date: string }
@@ -21,10 +21,21 @@ const happens = (event: JournalEvent, date: string, skipped: Set<string>) => {
 }
 
 /**
+ * What to store after editing a series from its date `clicked`; `edited` holds the form, whose date is the
+ * start of the series. `days` is how far the skipped dates move: not at all while the old start is still one
+ * of the dates, as when a series is only made longer.
+ */
+export function editSeries(series: JournalEvent, edited: JournalEvent, clicked: string) {
+  if (edited.date === series.date) return { date: startKeeping(edited, series.date, clicked), days: 0 }
+  const stays = occursOn(asTask(edited), series.date)
+  return { date: edited.date, days: stays ? 0 : daysBetween(series.date, edited.date) }
+}
+
+/**
  * Where a series must start so that `date` stays one of its dates after an edit. `start` is kept when it
  * already gives that date; otherwise it is the first later day that does, so earlier dates are not lost.
  */
-export function startKeeping(event: JournalEvent, start: string, date: string) {
+function startKeeping(event: JournalEvent, start: string, date: string) {
   const gives = (from: string) => {
     const task = asTask({ ...event, date: from })
     return occursOn(task, from) && occursOn(task, date)
