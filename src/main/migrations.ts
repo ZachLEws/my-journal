@@ -177,6 +177,9 @@ export const MIGRATIONS = [
     x REAL NOT NULL, y REAL NOT NULL,
     page INTEGER NOT NULL DEFAULT 0
   );
+  `,
+  `
+  ALTER TABLE items ADD COLUMN format TEXT NOT NULL DEFAULT 'movie' CHECK (format IN ('movie','series'));
   `
 ]
 

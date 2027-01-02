@@ -155,7 +155,7 @@ impl Journal {
         let mut put = |name: &str, rows: Vec<Value>| journal.insert(name.into(), rows.into());
 
         put("items", query(
-            "SELECT id, type, title, creator, cover, color, genre, date, planned_on AS plannedOn,
+            "SELECT id, type, format, title, creator, cover, color, genre, date, planned_on AS plannedOn,
              started_on AS startedOn, done_on AS doneOn, description, comments, rating, status FROM items ORDER BY id",
         )?);
         let mut boards = query("SELECT id, name, is_calendar AS isCalendar FROM boards ORDER BY id")?;
@@ -229,7 +229,7 @@ impl Journal {
             item["cover"] = local.into();
         }
         let columns = [
-            ("type", "type"), ("title", "title"), ("creator", "creator"), ("cover", "cover"), ("color", "color"),
+            ("type", "type"), ("format", "format"), ("title", "title"), ("creator", "creator"), ("cover", "cover"), ("color", "color"),
             ("genre", "genre"), ("date", "date"), ("plannedOn", "planned_on"), ("startedOn", "started_on"),
             ("doneOn", "done_on"), ("description", "description"), ("comments", "comments"), ("rating", "rating"),
             ("status", "status"),

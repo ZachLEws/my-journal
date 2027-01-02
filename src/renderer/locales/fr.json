@@ -57,7 +57,12 @@
       "done": "Écoutée"
     }
   },
+  "format": {
+    "movie": "Film",
+    "series": "Série"
+  },
   "fields": {
+    "format": "Type",
     "title": "Titre",
     "creator_movie": "Réalisation",
     "creator_book": "Auteur",
@@ -212,6 +217,7 @@
     "anyGenre": "Tout genre",
     "anyStars": "Toute note",
     "year": "Année",
+    "anyFormat": "Films et séries",
     "anyYear": "Toute année",
     "sort": "Trier par",
     "by_added": "Ordre d’ajout",
@@ -450,6 +456,7 @@
     "problem_signedOut": "Vous avez été déconnecté. Choisissez « Cet appareil seulement », puis reconnectez-vous.",
     "problem_tooBig": "Votre journal est trop volumineux pour être enregistré en ligne.",
     "problem_update": "Le journal en ligne vient d’une version plus récente. Mettez cette application à jour pour le recevoir.",
+    "problem_ADMIN_ONLY_OPERATION": "Les nouveaux comptes doivent être approuvés. Demandez à l’auteur de l’application d’ajouter votre courriel.",
     "problem_EMAIL_EXISTS": "Il existe déjà un compte avec ce courriel.",
     "problem_INVALID_LOGIN_CREDENTIALS": "Courriel ou mot de passe incorrect.",
     "problem_INVALID_EMAIL": "Cette adresse courriel n’est pas valide.",

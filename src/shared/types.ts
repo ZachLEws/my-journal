@@ -1,10 +1,12 @@
 export type ItemType = 'movie' | 'book' | 'song'
 export type Status = 'want' | 'progress' | 'done'
 export type Language = 'en' | 'fr'
+export type Format = 'movie' | 'series'
 
 export interface Item {
   id: number
   type: ItemType
+  format: Format // cinema only; books and songs keep 'movie'
   title: string
   creator: string
   cover: string // movies and songs: file name in the covers folder, an https URL before saving, or ''
@@ -28,6 +30,7 @@ export interface SearchResult {
   date: string
   description: string
   ref?: string // used to fetch more details once picked
+  format?: Format // cinema only
 }
 
 export interface Board { id: number; name: string; isCalendar: boolean }

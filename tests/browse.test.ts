@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { search } from '../src/main/search'
 import { applyFilter, chunk, NO_FILTER } from '../src/shared/filter'
 import { upcoming } from '../src/shared/events'
 import { tasksDue } from '../src/shared/recurrence'
@@ -67,5 +68,31 @@ describe('pages', () => {
     // 2027-01-04 is a Monday, three days after the start.
     expect(tasksDue(tasks, '2027-01-04').map((t) => t.name)).toEqual(['every 3 days', 'mondays', 'the 4th'])
     expect(tasksDue(tasks, '2027-01-02')).toEqual([])
+  })
+})
+
+describe('movies and series', () => {
+  it('filters one from the other', () => {
+    const both = [movie({ title: 'Alien' }), movie({ title: 'Dark', format: 'series' })]
+    const titles = (format: '' | 'movie' | 'series') => applyFilter(both, { ...NO_FILTER, format }).map((i) => i.title)
+    expect([titles(''), titles('movie'), titles('series')]).toEqual([['Alien', 'Dark'], ['Alien'], ['Dark']])
+  })
+
+  it('searches both on TMDB and leaves people out', async () => {
+    const results = [
+      { media_type: 'person', name: 'Someone' },
+      { media_type: 'movie', title: 'Alien', release_date: '1979-05-25', genre_ids: [1] },
+      { media_type: 'tv', name: 'Dark', first_air_date: '2017-12-01', genre_ids: [2] }
+    ]
+    vi.stubGlobal('fetch', async (url: string) => {
+      const body = url.includes('search/multi') ? { results } : { genres: url.includes('genre/tv') ? [{ id: 2, name: 'Mystery' }] : [{ id: 1, name: 'Horror' }] }
+      return new Response(JSON.stringify(body))
+    })
+    const found = await search('movie', 'a', 'en', 'key')
+    vi.unstubAllGlobals()
+    expect(found.map((r) => [r.title, r.format, r.date, r.genre])).toEqual([
+      ['Alien', 'movie', '1979-05-25', 'Horror'],
+      ['Dark', 'series', '2017-12-01', 'Mystery']
+    ])
   })
 })

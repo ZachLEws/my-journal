@@ -15,6 +15,7 @@ export function ItemView({ item, onClose, onEdit, onDelete }: {
   const { t } = useTranslation()
   const long = (date: string) => (date ? formatDate(date, { day: 'numeric', month: 'long', year: 'numeric' }) : '')
   const rows: [string, string][] = [
+    [t('fields.format'), item.type === 'movie' ? t(`format.${item.format}`) : ''],
     [t(`fields.creator_${item.type}`), item.creator],
     [t('fields.genre'), item.genre],
     [t(item.type === 'book' ? 'fields.releaseYear' : 'fields.releaseDate'), item.type === 'book' ? item.date : long(item.date)],

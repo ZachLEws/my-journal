@@ -19,17 +19,21 @@ function tmdb(path: string, key: string, params: Record<string, string>) {
 async function movies(query: string, language: Language, key: string): Promise<SearchResult[]> {
   if (!key) throw new Error('NO_TMDB_KEY')
   const locale = language === 'fr' ? 'fr-FR' : 'en-US'
-  const [found, list] = await Promise.all([
-    tmdb('search/movie', key, { query, language: locale }),
-    tmdb('genre/movie/list', key, { language: locale })
+  const [found, movieGenres, tvGenres] = await Promise.all([
+    tmdb('search/multi', key, { query, language: locale }),
+    tmdb('genre/movie/list', key, { language: locale }),
+    tmdb('genre/tv/list', key, { language: locale })
   ])
-  const genres = new Map<number, string>(list.genres.map((g: any) => [g.id, g.name]))
-  return found.results.slice(0, 8).map((m: any) => ({
-    title: m.title,
+  const genres = new Map<number, string>([...movieGenres.genres, ...tvGenres.genres].map((g: any) => [g.id, g.name]))
+  // "multi" also returns people, which are not something to watch.
+  const watchable = found.results.filter((m: any) => m.media_type === 'movie' || m.media_type === 'tv')
+  return watchable.slice(0, 8).map((m: any) => ({
+    format: m.media_type === 'tv' ? 'series' : 'movie',
+    title: m.title ?? m.name,
     creator: '',
     cover: m.poster_path ? `https://image.tmdb.org/t/p/w500${m.poster_path}` : '',
     genre: (m.genre_ids ?? []).map((id: number) => genres.get(id)).filter(Boolean).join(', '),
-    date: m.release_date ?? '',
+    date: m.release_date ?? m.first_air_date ?? '',
     description: m.overview ?? ''
   }))
 }

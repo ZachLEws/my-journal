@@ -1,8 +1,9 @@
-import type { Item, Status } from './types'
+import type { Format, Item, Status } from './types'
 
 export interface Filter {
   query: string
   status: Status | ''
+  format: Format | '' // cinema only
   genre: string
   stars: number // minimum
   year: string // of release
@@ -10,7 +11,7 @@ export interface Filter {
   sort: 'added' | 'title' | 'rating' | 'year'
 }
 
-export const NO_FILTER: Filter = { query: '', status: '', genre: '', stars: 0, year: '', doneYear: '', sort: 'added' }
+export const NO_FILTER: Filter = { query: '', status: '', format: '', genre: '', stars: 0, year: '', doneYear: '', sort: 'added' }
 
 /** "Éléphant" and "elephant" are the same when searching. */
 export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -28,6 +29,7 @@ export function applyFilter(items: Item[], f: Filter): Item[] {
     return (
       words.every((w) => text.includes(w)) &&
       (!f.status || item.status === f.status) &&
+      (!f.format || item.format === f.format) &&
       (!f.genre || genresOf(item).includes(f.genre)) &&
       item.rating >= f.stars &&
       (!f.year || yearOf(item) === f.year) &&

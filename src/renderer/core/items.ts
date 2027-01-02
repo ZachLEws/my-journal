@@ -6,7 +6,7 @@ export const BOOK_COLORS = ['#a8476a', '#d9788f', '#7a3b52', '#c98a6b', '#8d9c7a
 export const bookColor = (item: Pick<Item, 'id' | 'color'>) => item.color || BOOK_COLORS[item.id % BOOK_COLORS.length]
 
 export const emptyItem = (type: ItemType): Item => ({
-  id: 0, type, title: '', creator: '', cover: '', color: type === 'book' ? BOOK_COLORS[Math.floor(Math.random() * BOOK_COLORS.length)] : '', genre: '', date: '',
+  id: 0, type, format: 'movie', title: '', creator: '', cover: '', color: type === 'book' ? BOOK_COLORS[Math.floor(Math.random() * BOOK_COLORS.length)] : '', genre: '', date: '',
   plannedOn: '', startedOn: '', doneOn: '', description: '', comments: '', rating: 0, status: 'want'
 })
 

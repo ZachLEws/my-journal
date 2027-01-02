@@ -64,7 +64,7 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
       settings: settings(),
       items: all<Item>(
         db,
-        `SELECT id, type, title, creator, cover, color, genre, date, planned_on AS plannedOn, started_on AS startedOn,
+        `SELECT id, type, format, title, creator, cover, color, genre, date, planned_on AS plannedOn, started_on AS startedOn,
          done_on AS doneOn, description, comments, rating, status FROM items ORDER BY id`
       ),
       boards: all<{ id: number; name: string; isCalendar: number }>(
@@ -112,7 +112,7 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
       // A failed download must not lose what was typed: save without a cover instead.
       if (cover.startsWith('https:')) cover = await covers.download(host.coverDir, cover).catch(() => '')
       return save(db, 'items', id, {
-        type: item.type, title: item.title, creator: item.creator, cover, color: item.color, genre: item.genre,
+        type: item.type, format: item.format, title: item.title, creator: item.creator, cover, color: item.color, genre: item.genre,
         date: item.date, planned_on: item.plannedOn, started_on: item.startedOn, done_on: item.doneOn,
         description: item.description, comments: item.comments, rating: item.rating, status: item.status
       })

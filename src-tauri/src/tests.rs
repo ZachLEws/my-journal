@@ -87,7 +87,7 @@ fn event(patch: Value) -> Value {
 
 fn item(kind: &str, title: &str) -> Value {
     json!({
-        "id": 0, "type": kind, "title": title, "creator": "", "cover": "", "color": "", "genre": "", "date": "",
+        "id": 0, "type": kind, "format": "movie", "title": title, "creator": "", "cover": "", "color": "", "genre": "", "date": "",
         "plannedOn": "2027-03-01", "startedOn": "", "doneOn": "", "description": "", "comments": "", "rating": 4,
         "status": "want"
     })

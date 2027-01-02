@@ -57,7 +57,12 @@
       "done": "Listened"
     }
   },
+  "format": {
+    "movie": "Movie",
+    "series": "Series"
+  },
   "fields": {
+    "format": "Type",
     "title": "Title",
     "creator_movie": "Director",
     "creator_book": "Author",
@@ -212,6 +217,7 @@
     "anyGenre": "Any genre",
     "anyStars": "Any rating",
     "year": "Year",
+    "anyFormat": "Movies and series",
     "anyYear": "Any year",
     "sort": "Sort by",
     "by_added": "Order added",
@@ -450,6 +456,7 @@
     "problem_signedOut": "You have been signed out. Choose “This device only”, then sign in again.",
     "problem_tooBig": "Your journal is too large to be saved online.",
     "problem_update": "The online journal comes from a newer version. Update this app to receive it.",
+    "problem_ADMIN_ONLY_OPERATION": "New accounts need approval. Ask the maker of the app to add your email.",
     "problem_EMAIL_EXISTS": "There is already an account with this email.",
     "problem_INVALID_LOGIN_CREDENTIALS": "Wrong email or password.",
     "problem_INVALID_EMAIL": "That email address is not valid.",

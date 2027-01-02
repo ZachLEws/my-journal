@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Item, ItemType, Status } from '../../shared/types'
+import type { Format, Item, ItemType, Status } from '../../shared/types'
 import { doneYearOf, genresOf, NO_FILTER, yearOf, type Filter } from '../../shared/filter'
 import { sectionName } from '../features/registry'
 import { Page } from './book/Page'
@@ -66,6 +66,12 @@ export function CollectionSpread<P>({ type, section, spread, paginate, renderPag
             onChange={(e) => change({ query: e.target.value })}
           />
           <div className="filters">
+            {type === 'movie' && (
+              <select aria-label={t('fields.format')} value={filter.format} onChange={(e) => change({ format: e.target.value as Format | '' })}>
+                <option value="">{t('filter.anyFormat')}</option>
+                {(['movie', 'series'] as const).map((f) => <option key={f} value={f}>{t(`format.${f}`)}</option>)}
+              </select>
+            )}
             <select aria-label={t('fields.status')} value={filter.status} onChange={(e) => change({ status: e.target.value as Status | '' })}>
               <option value="">{t('filter.anyStatus')}</option>
               {(['want', 'progress', 'done'] as const).map((s) => <option key={s} value={s}>{t(`status.${type}.${s}`)}</option>)}

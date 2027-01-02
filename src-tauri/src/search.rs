@@ -58,21 +58,31 @@ fn movies(query: &str, language: &str, key: &str) -> Result<Vec<Value>> {
         return Err("NO_TMDB_KEY".into());
     }
     let locale = if language == "fr" { "fr-FR" } else { "en-US" };
-    let found = tmdb("search/movie", key, &[("query", query), ("language", locale)])?;
-    let genres = tmdb("genre/movie/list", key, &[("language", locale)])?;
+    let found = tmdb("search/multi", key, &[("query", query), ("language", locale)])?;
+    let movie_genres = tmdb("genre/movie/list", key, &[("language", locale)])?;
+    let tv_genres = tmdb("genre/tv/list", key, &[("language", locale)])?;
     Ok(list(&found["results"])
+        // "multi" also returns people, which are not something to watch.
+        .filter(|m| m["media_type"] == "movie" || m["media_type"] == "tv")
         .take(8)
         .map(|m| {
+            let series = m["media_type"] == "tv";
             let poster = s(&m["poster_path"]);
             let genre: Vec<&str> = list(&m["genre_ids"])
-                .filter_map(|id| list(&genres["genres"]).find(|g| g["id"] == *id).map(|g| s(&g["name"])))
+                .filter_map(|id| {
+                    list(&movie_genres["genres"])
+                        .chain(list(&tv_genres["genres"]))
+                        .find(|g| g["id"] == *id)
+                        .map(|g| s(&g["name"]))
+                })
                 .collect();
             json!({
-                "title": m["title"],
+                "format": if series { "series" } else { "movie" },
+                "title": if series { &m["name"] } else { &m["title"] },
                 "creator": "",
                 "cover": if poster.is_empty() { String::new() } else { format!("https://image.tmdb.org/t/p/w500{poster}") },
                 "genre": genre.join(", "),
-                "date": s(&m["release_date"]),
+                "date": s(&m[if series { "first_air_date" } else { "release_date" }]),
                 "description": s(&m["overview"]),
             })
         })

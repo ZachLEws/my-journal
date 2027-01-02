@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Item, SearchResult, Status } from '../../shared/types'
+import type { Format, Item, SearchResult, Status } from '../../shared/types'
 import { api } from './store'
 import { Cover } from './Cover'
 import { BOOK_COLORS, bookColor, coverUrl, STATUS_DATE } from './items'
@@ -70,7 +70,7 @@ export function ItemForm({ initial, onClose, onSaved }: { initial: Item; onClose
             <li key={i}>
               <button type="button" onClick={() => void pick(r)}>
                 {r.cover && item.type !== 'book' ? <img src={coverUrl(r.cover)} alt="" /> : <span />}
-                <span><strong>{r.title}</strong><br />{[r.creator, r.date.slice(0, 4)].filter(Boolean).join(' · ')}</span>
+                <span><strong>{r.title}</strong><br />{[r.format && t(`format.${r.format}`), r.creator, r.date.slice(0, 4)].filter(Boolean).join(' · ')}</span>
               </button>
             </li>
           ))}
@@ -107,6 +107,14 @@ export function ItemForm({ initial, onClose, onSaved }: { initial: Item; onClose
         )}
         <div className="fields">
           {text('title', t('fields.title'))}
+          {item.type === 'movie' && (
+            <label>
+              {t('fields.format')}
+              <select value={item.format} onChange={(e) => set({ format: e.target.value as Format })}>
+                {(['movie', 'series'] as const).map((f) => <option key={f} value={f}>{t(`format.${f}`)}</option>)}
+              </select>
+            </label>
+          )}
           {text('creator', t(`fields.creator_${item.type}`))}
           {text('genre', t('fields.genre'))}
           <label>
