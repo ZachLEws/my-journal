@@ -6,8 +6,8 @@ use url::Url;
 
 use crate::paths::Places;
 use crate::{
-    api::{Host, Journal},
-    db::{all, run, save, Result},
+    api::{too_close, Host, Journal},
+    db::{all, run, save, transaction, Result},
 };
 
 pub const MAX_LINKS: usize = 5;
@@ -63,7 +63,13 @@ pub fn load(db: &Connection, journal: &mut Map<String, Value>) -> Result<()> {
             if name == "document" { &[("workId", "work_id"), ("role", "role"), ("path", "path")] } else { &[] };
         let columns: Vec<String> =
             fields.iter().chain(extra).map(|(field, column)| format!("{column} AS {field}")).collect();
-        let mut rows = all(db, &format!("SELECT id, {} FROM {table} ORDER BY id", columns.join(", ")), &[])?;
+        // Until they have been arranged by hand, courses go by name and the others by age.
+        let order = match name {
+            "course" => "position IS NULL, position, name COLLATE NOCASE",
+            "todo" | "thoughtCategory" => "position IS NULL, position, id",
+            _ => "id",
+        };
+        let mut rows = all(db, &format!("SELECT id, {} FROM {table} ORDER BY {order}", columns.join(", ")), &[])?;
         for row in &mut rows {
             if name == "todo" {
                 row["done"] = (row["done"] != 0).into();
@@ -115,6 +121,67 @@ fn fits(todos: &[Value], id: i64, percent: Option<f64>) -> bool {
     if blanks > 0 { total < 100.0 - 1e-9 } else { total <= 100.0 + 1e-9 }
 }
 
+const COURSE_COLORS: [&str; 8] =
+    ["#2e8b57", "#d9822b", "#7b4fa3", "#138d90", "#b8892f", "#c2577a", "#5d6d1e", "#8a5a44"];
+
+/// The colors of work and exams.
+fn school_colors(db: &Connection) -> Result<[String; 2]> {
+    let stored = all(db, "SELECT value FROM settings WHERE key = 'schoolColors'", &[])?;
+    let colors: Value =
+        stored.first().and_then(|s| serde_json::from_str(s["value"].as_str()?).ok()).unwrap_or_default();
+    let color = |kind: &str, usual: &str| colors[kind].as_str().unwrap_or(usual).to_string();
+    Ok([color("work", "#4a6fb5"), color("exam", "#c0392b")])
+}
+
+/// The category of a course has its name, and the color chosen for it.
+fn follow_course(db: &Connection, course: i64, record: &Map<String, Value>) -> Result<()> {
+    let name = record.get("name");
+    let color = record.get("color").and_then(Value::as_str).filter(|c| !c.is_empty());
+    let found = all(db, "SELECT id FROM categories WHERE course_id = ?", &[course.into()])?;
+    if let Some(category) = found.first() {
+        let id = category["id"].clone();
+        if let Some(name) = name {
+            run(db, "UPDATE categories SET name = ? WHERE id = ?", &[name.clone(), id.clone()])?;
+        }
+        if let Some(color) = color {
+            run(db, "UPDATE categories SET color = ? WHERE id = ?", &[color.into(), id])?;
+        }
+        return Ok(());
+    }
+    let used = all(db, "SELECT color FROM categories WHERE course_id IS NOT NULL", &[])?;
+    let reserved = school_colors(db)?;
+    let free: Vec<&str> =
+        COURSE_COLORS.into_iter().filter(|c| !reserved.iter().any(|r| too_close(c, r))).collect();
+    let next = free
+        .iter()
+        .find(|c| !used.iter().any(|u| u["color"] == **c))
+        .or_else(|| free.get(used.len() % free.len().max(1)))
+        .copied()
+        .unwrap_or(COURSE_COLORS[0]);
+    let row = [
+        ("name", name.cloned().unwrap_or_else(|| "".into())),
+        ("color", color.unwrap_or(next).into()),
+        ("course_id", course.into()),
+    ];
+    save(db, "categories", 0, &row).map(drop)
+}
+
+/// Puts a list in the order of the ids given.
+pub fn reorder(db: &Connection, list: &str, ids: &[Value]) -> Result<()> {
+    let table = match list {
+        "categories" | "legend" | "boards" | "courses" | "todos" => list,
+        "thoughtCategories" => "thought_categories",
+        _ => return Err("Unknown list".into()),
+    };
+    transaction(db, || {
+        for (position, id) in ids.iter().enumerate() {
+            let query = format!("UPDATE {table} SET position = ? WHERE id = ?");
+            run(db, &query, &[position.into(), id.clone()])?;
+        }
+        Ok(())
+    })
+}
+
 fn check(db: &Connection, name: &str, record: &mut Map<String, Value>) -> Result<()> {
     let id = record.get("id").and_then(Value::as_i64).unwrap_or(0);
     let address = |v: Option<&Value>| web_address(v.and_then(Value::as_str).unwrap_or_default());
@@ -130,6 +197,13 @@ fn check(db: &Connection, name: &str, record: &mut Map<String, Value>) -> Result
                     return Err("NOT_A_WEB_ADDRESS".into());
                 }
                 record.insert("url".into(), url.into());
+            }
+        }
+        "course" => {
+            if let Some(color) = record.get("color").and_then(Value::as_str) {
+                if school_colors(db)?.iter().any(|reserved| too_close(color, reserved)) {
+                    return Err("RESERVED_COLOR".into());
+                }
             }
         }
         "meal" if record.contains_key("link") => {
@@ -159,7 +233,15 @@ pub fn save_record(db: &Connection, name: &str, mut record: Map<String, Value>) 
     let (table, fields) = kind(name)?;
     let row: Vec<(&str, Value)> =
         fields.iter().filter_map(|(field, column)| record.get(*field).map(|v| (*column, v.clone()))).collect();
-    save(db, table, record.get("id").and_then(Value::as_i64).unwrap_or(0), &row)
+    let id = record.get("id").and_then(Value::as_i64).unwrap_or(0);
+    if name != "course" {
+        return save(db, table, id, &row);
+    }
+    transaction(db, || {
+        let id = save(db, table, id, &row)?;
+        follow_course(db, id, &record)?;
+        Ok(id)
+    })
 }
 
 pub fn delete_record(db: &Connection, name: &str, id: i64) -> Result<()> {

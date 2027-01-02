@@ -388,7 +388,15 @@ button.file { max-width: 100%; overflow: hidden; white-space: nowrap; text-overf
 .postit-tools { display: flex; align-items: center; justify-content: space-between; height: 22px; flex: none; padding: 0 4px; visibility: hidden; }
 .postit:hover .postit-tools, .postit:focus-within .postit-tools { visibility: visible; }
 .postit .swatch { width: 14px; height: 14px; border-width: 1px; border-color: #0005; }
-.school-chip { cursor: pointer; text-shadow: none; }
+.school-chip { cursor: pointer; text-shadow: none; display: flex; align-items: center; gap: 4px; align-self: stretch; }
+.school-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kind-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1.5px #fff; margin-left: auto; }
+.subcategory h3 .kind-dot { margin: 0 4px 0 0; }
+.grip-handle { flex: none; border: 0; background: none; padding: 0 2px; color: var(--muted); cursor: grab; touch-action: none; opacity: 0.8; }
+.grip-handle:hover, .grip-handle:focus-visible { opacity: 1; }
+.grip-handle:active { cursor: grabbing; }
+.drop-target { outline: 2px dashed var(--accent); outline-offset: 1px; }
+.board-line { display: flex; align-items: center; gap: 4px; }
 
 /* Six-week months must fit the year view. */
 .mini-grid { grid-auto-rows: 17px; }

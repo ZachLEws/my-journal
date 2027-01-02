@@ -7,14 +7,14 @@ use serde_json::{json, Map, Value};
 use crate::{
     check,
     covers::{is_cover_name, used_images},
-    db::{all, run, text, transaction, Result, FIX_DATES, MIGRATIONS},
+    db::{all, run, text, transaction, Result, COURSE_CATEGORIES, FIX_DATES, MIGRATIONS},
     paths::Places,
 };
 
 // Parents come before children so foreign keys hold while restoring.
 const TABLES: [&str; 22] = [
-    "settings", "items", "boards", "legend", "marks", "categories", "events", "event_exceptions", "tasks",
-    "completions", "decorations", "courses", "works", "todos", "documents", "links", "thought_categories",
+    "settings", "items", "boards", "legend", "marks", "courses", "categories", "events", "event_exceptions", "tasks",
+    "completions", "decorations", "works", "todos", "documents", "links", "thought_categories",
     "thoughts", "victories", "memories", "meals", "notes",
 ];
 const SECRET: &str = "tmdbKey";
@@ -95,6 +95,7 @@ pub fn restore(db: &Connection, cover_dir: &Path, data: &str) -> Result<()> {
         if version < 2 {
             db.execute_batch(FIX_DATES).map_err(text)?;
         }
+        db.execute_batch(COURSE_CATEGORIES).map_err(text)?;
         check::restored(db)?;
         for s in &secrets {
             run(db, "INSERT OR REPLACE INTO settings VALUES (?, ?)", &[s["key"].clone(), s["value"].clone()])?;

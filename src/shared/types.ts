@@ -38,7 +38,16 @@ export interface LegendEntry { id: number; boardId: number; color: string; label
 export interface Mark { boardId: number; date: string; legendId: number }
 
 /** A subcategory has a parent and takes its color. */
-export interface Category { id: number; name: string; color: string; parentId: number | null }
+export interface Category {
+  id: number
+  name: string
+  color: string
+  parentId: number | null
+  courseId?: number | null // set on the category each course has; it follows the course
+}
+
+/** The lists that can be put in any order. */
+export type Ordered = 'categories' | 'legend' | 'boards' | 'thoughtCategories' | 'courses' | 'todos'
 
 export type Repeat = '' | 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'yearly' | 'custom'
 export type Unit = 'day' | 'week' | 'month'
@@ -72,7 +81,7 @@ export interface Task {
   startDate: string
 }
 
-export interface Course { id: number; name: string }
+export interface Course { id: number; name: string; color?: string }
 export interface Work {
   id: number
   courseId: number
@@ -229,6 +238,8 @@ export interface JournalApi {
   /** An id of 0 creates; otherwise only the given fields change. */
   saveRecord(kind: Kind, record: { id: number } & Record<string, unknown>): number
   deleteRecord(kind: Kind, id: number): void
+  /** The ids in their new order. */
+  reorder(list: Ordered, ids: number[]): void
   /** Asks which files, and remembers where they are. */
   addDocuments(workId: number, role: DocRole): Promise<void>
   relocateDocument(id: number): Promise<void>
@@ -256,6 +267,6 @@ export const API_METHODS = [
   'saveBoard', 'deleteBoard', 'saveLegendEntry', 'deleteLegendEntry', 'setMark',
   'saveCategory', 'deleteCategory', 'saveEvent', 'moveSeries', 'detachOccurrence', 'skipOccurrence', 'deleteEvent',
   'saveTask', 'deleteTask', 'setCompletion', 'saveDecorations',
-  'saveRecord', 'deleteRecord', 'addDocuments', 'relocateDocument', 'openDocument', 'openLink', 'openRecipe',
+  'saveRecord', 'deleteRecord', 'reorder', 'addDocuments', 'relocateDocument', 'openDocument', 'openLink', 'openRecipe',
   'exportBackup', 'importBackup', 'snapshot', 'applySnapshot'
 ] as const satisfies readonly (keyof JournalApi)[]

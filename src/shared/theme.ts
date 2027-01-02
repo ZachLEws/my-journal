@@ -28,8 +28,16 @@ export const tabShade = (theme: Theme, index: number) => mix(theme.accent, theme
 
 export const DEFAULT_SCHOOL: SchoolColors = { work: '#4a6fb5', exam: '#c0392b' }
 
+const COURSE_COLORS = ['#2e8b57', '#d9822b', '#7b4fa3', '#138d90', '#b8892f', '#c2577a', '#5d6d1e', '#8a5a44']
+
 /** Colors a person could not tell apart. */
 export function tooClose(a: string, b: string) {
   const other = channels(b)
   return Math.hypot(...channels(a).map((v, i) => v - other[i])) < 45
+}
+
+/** A color for a new course: one no other course has, and that the work and exam dots stand out on. */
+export function courseColor(used: string[], school: SchoolColors) {
+  const free = COURSE_COLORS.filter((c) => !tooClose(c, school.work) && !tooClose(c, school.exam))
+  return free.find((c) => !used.includes(c)) ?? free[used.length % free.length] ?? COURSE_COLORS[0]
 }

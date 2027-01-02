@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
-import type { Journal, JournalApi, Kind, Todo } from '../shared/types'
+import type { Journal, JournalApi, Kind, Ordered, SchoolColors, Todo } from '../shared/types'
 import { isProgram, webAddress } from '../shared/files'
 import { fits } from '../shared/progress'
-import { all, list, run, save } from './db'
+import { courseColor, DEFAULT_SCHOOL, tooClose } from '../shared/theme'
+import { all, list, run, save, transaction } from './db'
 import { localPaths } from './paths'
 import type { Host } from './api'
 
@@ -30,11 +31,22 @@ function same(...names: string[]) {
 
 export const MAX_LINKS = 5
 
+const ORDERED: Record<Ordered, string> = {
+  categories: 'categories', legend: 'legend', boards: 'boards', thoughtCategories: 'thought_categories',
+  courses: 'courses', todos: 'todos'
+}
+// Until they have been arranged by hand, courses go by name and the others by age.
+const ORDER: Partial<Record<Kind, string>> = {
+  course: 'position IS NULL, position, name COLLATE NOCASE',
+  todo: 'position IS NULL, position, id',
+  thoughtCategory: 'position IS NULL, position, id'
+}
+
 export function loadRecords(db: DatabaseSync) {
   const read = (kind: Kind, extra: Record<string, string> = {}) => {
     const { table, fields } = KINDS[kind]
     const columns = Object.entries({ ...fields, ...extra }).map(([field, column]) => `${column} AS ${field}`)
-    return all<any>(db, `SELECT id, ${columns.join(', ')} FROM ${table} ORDER BY id`)
+    return all<any>(db, `SELECT id, ${columns.join(', ')} FROM ${table} ORDER BY ${ORDER[kind] ?? 'id'}`)
   }
   return {
     courses: read('course'),
@@ -60,11 +72,36 @@ export function createRecords(db: DatabaseSync, host: Host) {
     if (url) await host.openExternal(url)
   }
 
+  function schoolColors(): SchoolColors {
+    const [stored] = all<{ value: string }>(db, "SELECT value FROM settings WHERE key = 'schoolColors'")
+    try {
+      return stored ? JSON.parse(stored.value) : DEFAULT_SCHOOL
+    } catch {
+      return DEFAULT_SCHOOL
+    }
+  }
+
+  /** The category of a course has its name, and the color chosen for it. */
+  function followCourse(courseId: number, name: string | undefined, color: string | undefined) {
+    const found = one<{ id: number } | undefined>('SELECT id FROM categories WHERE course_id = ?', courseId)
+    if (found) {
+      if (name !== undefined) run(db, 'UPDATE categories SET name = ? WHERE id = ?', name, found.id)
+      if (color) run(db, 'UPDATE categories SET color = ? WHERE id = ?', color, found.id)
+      return
+    }
+    const used = all<{ color: string }>(db, 'SELECT color FROM categories WHERE course_id IS NOT NULL').map((c) => c.color)
+    save(db, 'categories', 0, { name: name ?? '', color: color || courseColor(used, schoolColors()), course_id: courseId })
+  }
+
   function check(kind: Kind, record: Record<string, any>) {
     if (kind === 'document' && !record.id) throw new Error('Documents are added with the file dialog')
     if (kind === 'link') {
       if (!record.id && all(db, 'SELECT id FROM links').length >= MAX_LINKS) throw new Error('TOO_MANY_LINKS')
       if ('url' in record && !(record.url = webAddress(record.url))) throw new Error('NOT_A_WEB_ADDRESS')
+    }
+    if (kind === 'course' && record.color) {
+      const { work, exam } = schoolColors()
+      if (tooClose(record.color, work) || tooClose(record.color, exam)) throw new Error('RESERVED_COLOR')
     }
     if (kind === 'meal' && record.link) record.link = webAddress(record.link)
     if (kind === 'todo' && 'percent' in record) {
@@ -85,7 +122,18 @@ export function createRecords(db: DatabaseSync, host: Host) {
         if (value === undefined) continue
         row[column] = typeof value === 'boolean' ? Number(value) : Array.isArray(value) ? JSON.stringify(value) : value
       }
-      return save(db, table, record.id, row)
+      if (kind !== 'course') return save(db, table, record.id, row)
+      let id = 0
+      transaction(db, () => {
+        id = save(db, table, record.id, row)
+        followCourse(id, record.name, record.color)
+      })
+      return id
+    },
+    reorder(list, ids) {
+      const table = ORDERED[list]
+      if (!table) throw new Error('Unknown list')
+      transaction(db, () => ids.forEach((id, i) => run(db, `UPDATE ${table} SET position = ? WHERE id = ?`, i, id)))
     },
     deleteRecord: (kind, id) => void run(db, `DELETE FROM ${KINDS[kind].table} WHERE id = ?`, id),
 

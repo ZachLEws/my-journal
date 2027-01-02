@@ -69,11 +69,11 @@ export function createApi(db: DatabaseSync, host: Host): JournalApi {
       ),
       boards: all<{ id: number; name: string; isCalendar: number }>(
         db,
-        'SELECT id, name, is_calendar AS isCalendar FROM boards ORDER BY id'
+        'SELECT id, name, is_calendar AS isCalendar FROM boards ORDER BY position IS NULL, position, id'
       ).map((b) => ({ ...b, isCalendar: Boolean(b.isCalendar) })),
-      legend: all(db, 'SELECT id, board_id AS boardId, color, label FROM legend ORDER BY id'),
+      legend: all(db, 'SELECT id, board_id AS boardId, color, label FROM legend ORDER BY position IS NULL, position, id'),
       marks: all(db, 'SELECT board_id AS boardId, date, legend_id AS legendId FROM marks'),
-      categories: all(db, 'SELECT id, name, color, parent_id AS parentId FROM categories ORDER BY name'),
+      categories: all(db, 'SELECT id, name, color, parent_id AS parentId, course_id AS courseId FROM categories ORDER BY position IS NULL, position, name'),
       events: all<JournalEvent>(
         db,
         `SELECT id, title, date, time, category_id AS categoryId, notes, repeat, repeat_interval AS repeatInterval,

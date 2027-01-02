@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { JournalEvent, Repeat, Unit } from '../../../shared/types'
+import type { JournalEvent, Repeat, Unit, Work } from '../../../shared/types'
 import { addDays, daysBetween } from '../../../shared/dates'
 import { formatDate } from '../../core/i18n'
 import { Modal } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
+import { WorkForm } from '../school/forms'
 import { tree } from './colors'
 import { TimeField } from './TimeField'
 
@@ -29,6 +30,15 @@ export function EventForm({ editing, onClose }: { editing: Editing; onClose: () 
   const onlyOne = series !== null && scope === 'one'
 
   const saving = useRef(false)
+  const [work, setWork] = useState<Work | null>(null)
+
+  /** A category's number, or "exam:3" for the exams of course 3. */
+  function choose(value: string) {
+    const [kind, courseId] = value.split(':')
+    if (courseId) {
+      setWork({ id: 0, courseId: Number(courseId), kind: kind as Work['kind'], title: event.title, date: event.date, notes: '', ideas: '' })
+    } else set({ categoryId: Number(value) || null })
+  }
 
   async function submit() {
     if (saving.current) return
@@ -43,6 +53,8 @@ export function EventForm({ editing, onClose }: { editing: Editing; onClose: () 
     }
     onClose()
   }
+
+  if (work) return <WorkForm initial={work} onClose={onClose} />
 
   return (
     <Modal title={t(editing.event.id ? 'calendar.editEvent' : 'calendar.addEvent')} onClose={onClose}>
@@ -76,9 +88,20 @@ export function EventForm({ editing, onClose }: { editing: Editing; onClose: () 
         </div>
         <label>
           {t('fields.category')}
-          <select value={event.categoryId ?? ''} onChange={(e) => set({ categoryId: Number(e.target.value) || null })}>
+          <select value={event.categoryId ?? ''} onChange={(e) => choose(e.target.value)}>
             <option value="">{t('calendar.noCategory')}</option>
-            {tree(journal.categories).flatMap(({ category, subs }) => [
+            {journal.courses.flatMap((course) => {
+              const category = journal.categories.find((c) => c.courseId === course.id)
+              if (!category) return []
+              return [
+                <option key={category.id} value={category.id}>{category.name}</option>,
+                // Something already on the calendar stays an event.
+                ...(editing.event.id ? [] : (['exam', 'work'] as const).map((kind) => (
+                  <option key={`${kind}:${course.id}`} value={`${kind}:${course.id}`}>{`${category.name} › ${t(`calendar.group_${kind}`)}`}</option>
+                )))
+              ]
+            })}
+            {tree(journal.categories.filter((c) => !c.courseId)).flatMap(({ category, subs }) => [
               <option key={category.id} value={category.id}>{category.name}</option>,
               ...subs.map((s) => <option key={s.id} value={s.id}>{`${category.name} › ${s.name}`}</option>)
             ])}

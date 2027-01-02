@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { Board, LegendEntry } from '../../../shared/types'
 import { daysInMonth, iso, today, weekday } from '../../../shared/dates'
 import { Page } from '../../core/book/Page'
+import { Grip } from '../../core/Grip'
 import { Icon } from '../../core/icons'
 import { formatDate, monthName, weekdayName } from '../../core/i18n'
 import { DeleteButton, Modal } from '../../core/Modal'
@@ -108,7 +109,7 @@ export function MoodSpread() {
         <div className="page-body scroll">
           {board && (
             <>
-              {legend.map((entry) => <LegendRow key={entry.id} entry={entry} />)}
+              {legend.map((entry) => <LegendRow key={entry.id} entry={entry} ids={legend.map((l) => l.id)} />)}
               <button onClick={() => void act(api.saveLegendEntry({ id: 0, boardId: board.id, color: '#e59ab0', label: '' }))}>
                 + {t('mood.addColor')}
               </button>
@@ -144,7 +145,7 @@ export function MoodSpread() {
   )
 }
 
-function LegendRow({ entry }: { entry: LegendEntry }) {
+function LegendRow({ entry, ids }: { entry: LegendEntry; ids: number[] }) {
   const { t } = useTranslation()
   const { act } = useStore()
   const [draft, setDraft] = useState(entry)
@@ -152,7 +153,8 @@ function LegendRow({ entry }: { entry: LegendEntry }) {
     if (draft.color !== entry.color || draft.label !== entry.label) void act(api.saveLegendEntry(draft))
   }
   return (
-    <div className="legend-row">
+    <div className="legend-row" data-sort="legend" data-id={entry.id}>
+      <Grip list="legend" id={entry.id} ids={ids} name={entry.label || t('fields.color')} />
       <input type="color" value={draft.color} aria-label={t('fields.color')} onChange={(e) => setDraft({ ...draft, color: e.target.value })} onBlur={save} />
       <input value={draft.label} placeholder={t('mood.meaning')} onChange={(e) => setDraft({ ...draft, label: e.target.value })} onBlur={save} />
       <DeleteButton small name={draft.label || t('fields.color')} onConfirm={() => void act(api.deleteLegendEntry(entry.id))} />

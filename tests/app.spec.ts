@@ -124,7 +124,7 @@ for (const [id, add, creator] of [
 
 test('200 movies, in pages or with the slider', async () => {
   await page.evaluate(async () => {
-    const blank = { id: 0, type: 'movie', creator: '', cover: '', color: '', genre: '', date: '', plannedOn: '', startedOn: '', doneOn: '', description: '', comments: '', rating: 0, status: 'want' }
+    const blank = { id: 0, type: 'movie', format: 'movie', creator: '', cover: '', color: '', genre: '', date: '', plannedOn: '', startedOn: '', doneOn: '', description: '', comments: '', rating: 0, status: 'want' }
     for (let i = 0; i < 196; i++) await (window as any).journal.saveItem({ ...blank, title: `Film ${i}` })
   })
   await page.reload()

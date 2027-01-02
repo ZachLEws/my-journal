@@ -3,14 +3,16 @@ import { useTranslation } from 'react-i18next'
 import type { Course, Kind, Records, Work } from '../../../shared/types'
 import { Modal } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
+import { courseColor, tooClose } from '../../../shared/theme'
 
 /** A pop-up that saves one record. */
-export function RecordForm<K extends Kind>({ kind, title, record, onClose, onSaved, children }: {
+export function RecordForm<K extends Kind>({ kind, title, record, onClose, onSaved, disabled, children }: {
   kind: K
   title: string
   record: Partial<Records[K]> & { id: number }
   onClose: () => void
   onSaved?: (id: number) => void
+  disabled?: boolean
   children: ReactNode
 }) {
   const { t } = useTranslation()
@@ -18,7 +20,7 @@ export function RecordForm<K extends Kind>({ kind, title, record, onClose, onSav
   const [busy, setBusy] = useState(false)
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (busy) return
+    if (busy || disabled) return
     setBusy(true)
     const id = await act(api.saveRecord(kind, record as { id: number }))
     onClose()
@@ -30,7 +32,7 @@ export function RecordForm<K extends Kind>({ kind, title, record, onClose, onSav
         {children}
         <div className="actions">
           <button type="button" onClick={onClose}>{t('common.cancel')}</button>
-          <button type="submit" className="primary">{t('common.save')}</button>
+          <button type="submit" className="primary" disabled={disabled}>{t('common.save')}</button>
         </div>
       </form>
     </Modal>
@@ -39,13 +41,25 @@ export function RecordForm<K extends Kind>({ kind, title, record, onClose, onSav
 
 export function CourseForm({ initial, onClose }: { initial: Course; onClose: () => void }) {
   const { t } = useTranslation()
-  const [course, setCourse] = useState(initial)
+  const { journal } = useStore()
+  const courses = journal.categories.filter((c) => c.courseId)
+  const { schoolColors } = journal.settings
+  const [course, setCourse] = useState(() => ({
+    ...initial,
+    color: courses.find((c) => c.courseId === initial.id)?.color ?? courseColor(courses.map((c) => c.color), schoolColors)
+  }))
+  const reserved = tooClose(course.color, schoolColors.work) || tooClose(course.color, schoolColors.exam)
   return (
-    <RecordForm kind="course" title={t(initial.id ? 'school.editCourse' : 'school.addCourse')} record={course} onClose={onClose}>
+    <RecordForm kind="course" title={t(initial.id ? 'school.editCourse' : 'school.addCourse')} record={course} onClose={onClose} disabled={reserved}>
       <label>
         {t('fields.name')}
         <input required value={course.name} onChange={(e) => setCourse({ ...course, name: e.target.value })} />
       </label>
+      <label>
+        {t('fields.color')}
+        <input type="color" value={course.color} onChange={(e) => setCourse({ ...course, color: e.target.value })} />
+      </label>
+      {reserved && <p className="warning" role="alert">{t('calendar.reserved')}</p>}
     </RecordForm>
   )
 }

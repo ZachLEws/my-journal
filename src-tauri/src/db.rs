@@ -3,12 +3,14 @@ use std::path::Path;
 use rusqlite::{params_from_iter, types::ValueRef, Connection};
 use serde_json::{Map, Value};
 
-pub const MIGRATIONS: [&str; 4] = [
+pub const MIGRATIONS: [&str; 5] = [
     include_str!("../migrations/1.sql"),
     include_str!("../migrations/2.sql"),
     include_str!("../migrations/3.sql"),
     include_str!("../migrations/4.sql"),
+    concat!(include_str!("../migrations/5.sql"), include_str!("../migrations/course_categories.sql")),
 ];
+pub const COURSE_CATEGORIES: &str = include_str!("../migrations/course_categories.sql");
 pub const FIX_DATES: &str = include_str!("../migrations/fix_dates.sql");
 
 pub type Result<T> = std::result::Result<T, String>;

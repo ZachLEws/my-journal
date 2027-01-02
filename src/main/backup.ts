@@ -4,13 +4,13 @@ import { join } from 'node:path'
 import { all, run, transaction } from './db'
 import { checkRestored } from './check'
 import { COVER_NAME, usedImages } from './covers'
-import { FIX_DATES, MIGRATIONS } from './migrations'
+import { COURSE_CATEGORIES, FIX_DATES, MIGRATIONS } from './migrations'
 import { localPaths } from './paths'
 
 // Parents come before children so foreign keys hold while restoring.
 const TABLES = [
-  'settings', 'items', 'boards', 'legend', 'marks', 'categories', 'events', 'event_exceptions', 'tasks', 'completions',
-  'decorations', 'courses', 'works', 'todos', 'documents', 'links', 'thought_categories', 'thoughts', 'victories',
+  'settings', 'items', 'boards', 'legend', 'marks', 'courses', 'categories', 'events', 'event_exceptions', 'tasks', 'completions',
+  'decorations', 'works', 'todos', 'documents', 'links', 'thought_categories', 'thoughts', 'victories',
   'memories', 'meals', 'notes'
 ]
 const SECRET = 'tmdbKey'
@@ -76,6 +76,7 @@ export async function restore(db: DatabaseSync, coverDir: string, text: string) 
       }
     }
     if (backup.version < 2) db.exec(FIX_DATES)
+    db.exec(COURSE_CATEGORIES)
     checkRestored(db)
     for (const s of secrets) run(db, 'INSERT OR REPLACE INTO settings VALUES (?, ?)', s.key, s.value)
   })

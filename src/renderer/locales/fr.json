@@ -17,6 +17,7 @@
     "meals": "Repas"
   },
   "common": {
+    "move": "Déplacer {{name}} (glisser, ou flèches du clavier)",
     "save": "Enregistrer",
     "cancel": "Annuler",
     "close": "Fermer",
@@ -112,6 +113,9 @@
     "noBoard": "Aucun tableau pour le moment."
   },
   "calendar": {
+    "addIn": "Ajouter dans {{name}}",
+    "group_exam": "Examens",
+    "group_work": "Travaux",
     "year": "Année",
     "month": "Mois",
     "week": "Semaine",

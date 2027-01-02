@@ -1,22 +1,29 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Category } from '../../../shared/types'
+import type { Category, Course, Work } from '../../../shared/types'
 import { today } from '../../../shared/dates'
 import { upcoming, type Occurrence } from '../../../shared/events'
+import { Grip } from '../../core/Grip'
 import { Icon } from '../../core/icons'
 import { formatDate } from '../../core/i18n'
 import { DeleteButton, Modal } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
 import { tooClose } from '../../../shared/theme'
+import { CourseForm, WorkForm } from '../school/forms'
+import { workSpread } from '../school/pages'
 import { tree } from './colors'
+import { EventForm, newEvent } from './EventForm'
 
 const SHOWN = 3
 
 /** The right-hand page: categories, their subcategories and what is coming up in each. */
 export function Categories({ onOpen }: { onOpen: (occurrence: Occurrence) => void }) {
   const { t } = useTranslation()
-  const { journal, act } = useStore()
+  const { journal, act, go } = useStore()
   const [form, setForm] = useState<Category | null>(null)
+  const [course, setCourse] = useState<Course | null>(null)
+  const [newWork, setNewWork] = useState<Work | null>(null)
+  const [adding, setAdding] = useState<number | null>(null)
   const next = upcoming(journal.events, journal.exceptions, today())
   const other = next.filter((o) => o.event.categoryId === null)
   const blank = (parentId: number | null): Category => ({ id: 0, name: '', color: '#c2577a', parentId })
@@ -33,8 +40,55 @@ export function Categories({ onOpen }: { onOpen: (occurrence: Occurrence) => voi
     </ul>
   )
 
-  const heading = (c: Category, color: string) => (
+  const own = journal.categories.filter((c) => !c.courseId)
+  const courseIds = journal.courses.map((c) => c.id)
+
+  const plus = (label: string, onClick: () => void) => (
+    <button className="icon" onClick={onClick} aria-label={label} title={label}><Icon name="plus" size={15} /></button>
+  )
+
+  /** A course: its own events, then its exams and assignments. */
+  const subject = (c: Course) => {
+    const category = journal.categories.find((k) => k.courseId === c.id)
+    if (!category) return null
+    return (
+      <section key={c.id} className="subject" data-category={c.name} data-sort="courses" data-id={c.id}>
+        <h3 style={{ borderColor: category.color }}>
+          <Grip list="courses" id={c.id} ids={courseIds} name={c.name} />
+          <span>{c.name}</span>
+          {plus(t('calendar.addIn', { name: c.name }), () => setAdding(category.id))}
+          <button className="icon" onClick={() => setCourse(c)} aria-label={`${t('common.edit')} ${c.name}`}><Icon name="edit" size={15} /></button>
+        </h3>
+        {list(next.filter((o) => o.event.categoryId === category.id))}
+        {(['exam', 'work'] as const).map((kind) => (
+          <div key={kind} className="subcategory" data-kind={kind}>
+            <h3 style={{ borderColor: category.color }}>
+              <i className="kind-dot" style={{ background: journal.settings.schoolColors[kind] }} />
+              <span>{t(`calendar.group_${kind}`)}</span>
+              {plus(`${t(`school.add_${kind}`)} · ${c.name}`, () => setNewWork({ id: 0, courseId: c.id, kind, title: '', date: '', notes: '', ideas: '' }))}
+            </h3>
+            <ul>
+              {journal.works
+                .filter((w) => w.courseId === c.id && w.kind === kind && (!w.date || w.date >= today()))
+                .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'))
+                .slice(0, SHOWN)
+                .map((w) => (
+                  <li key={w.id}>
+                    <button className="link" onClick={() => go('school', workSpread(journal, w.id))}>
+                      {w.date && <b>{formatDate(w.date, { day: 'numeric', month: 'short' })}</b>} {w.title}
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+    )
+  }
+
+  const heading = (c: Category, color: string, group: string, ids: number[]) => (
     <h3 style={{ borderColor: color }}>
+      <Grip list="categories" group={group} id={c.id} ids={ids} name={c.name} />
       <span>{c.name}</span>
       {c.parentId === null && (
         <button className="icon" onClick={() => setForm(blank(c.id))} aria-label={t('calendar.newSub', { name: c.name })} title={t('calendar.newSub', { name: c.name })}>
@@ -51,13 +105,14 @@ export function Categories({ onOpen }: { onOpen: (occurrence: Occurrence) => voi
 
   return (
     <div className="categories">
-      {tree(journal.categories).map(({ category, subs }) => (
-        <section key={category.id} data-category={category.name}>
-          {heading(category, category.color)}
+      {journal.courses.map(subject)}
+      {tree(own).map(({ category, subs }) => (
+        <section key={category.id} data-category={category.name} data-sort="categories" data-id={category.id}>
+          {heading(category, category.color, 'categories', tree(own).map((entry) => entry.category.id))}
           {list(next.filter((o) => o.event.categoryId === category.id))}
           {subs.map((sub) => (
-            <div key={sub.id} className="subcategory" data-category={sub.name}>
-              {heading(sub, category.color)}
+            <div key={sub.id} className="subcategory" data-category={sub.name} data-sort={`categories-${category.id}`} data-id={sub.id}>
+              {heading(sub, category.color, `categories-${category.id}`, subs.map((s) => s.id))}
               {list(next.filter((o) => o.event.categoryId === sub.id))}
             </div>
           ))}
@@ -88,7 +143,7 @@ export function Categories({ onOpen }: { onOpen: (occurrence: Occurrence) => voi
                 {t('calendar.parent')}
                 <select value={form.parentId ?? ''} onChange={(e) => setForm({ ...form, parentId: Number(e.target.value) || null })}>
                   <option value="">{t('calendar.noParent')}</option>
-                  {journal.categories.filter((c) => c.parentId === null && c.id !== form.id).map((c) => (
+                  {own.filter((c) => c.parentId === null && c.id !== form.id).map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
@@ -110,6 +165,14 @@ export function Categories({ onOpen }: { onOpen: (occurrence: Occurrence) => voi
             </div>
           </form>
         </Modal>
+      )}
+      {course && <CourseForm initial={course} onClose={() => setCourse(null)} />}
+      {newWork && <WorkForm initial={newWork} onClose={() => setNewWork(null)} />}
+      {adding !== null && (
+        <EventForm
+          editing={{ ...newEvent(today()), event: { ...newEvent(today()).event, categoryId: adding } }}
+          onClose={() => setAdding(null)}
+        />
       )}
     </div>
   )

@@ -137,7 +137,7 @@ test('school dates are on the calendar in their own colors', async () => {
   await go('calendar')
   const today = page.locator('.month .day:has(.day-number.today)')
   await expect(today.locator('.school-chip')).toHaveCount(2)
-  await expect(today.locator('.school-chip.exam')).toHaveCSS('background-color', 'rgb(192, 57, 43)')
+  await expect(today.locator('.school-chip.exam .kind-dot')).toHaveCSS('background-color', 'rgb(192, 57, 43)')
   await shot('calendar-school')
 
   await button('+ New category').click()
@@ -237,6 +237,40 @@ test('victories, memories and notes', async () => {
   await page.mouse.up()
   await expect.poll(async () => (await note.boundingBox())!.y - before.y).toBeGreaterThan(100)
   await shot('notes')
+})
+
+test('subjects on the calendar: colors, their own pop-up and dragging', async () => {
+  await go('school')
+  await button('+ Add a course').click()
+  await dialog().getByLabel('Name').fill('English')
+  await save()
+  await go('calendar')
+  const english = page.locator('.subject[data-category=English]')
+  await english.getByRole('button', { name: '+ Exam · English' }).or(english.getByRole('button', { name: /exam.*English/i })).first().click()
+  await dialog().getByLabel('Title').fill('Oral')
+  await dialog().getByLabel(/date/).fill(await page.evaluate(() => new Date().toLocaleDateString('en-CA')))
+  await save()
+  const chip = page.locator('.month .day:has(.day-number.today) .school-chip.exam', { hasText: 'Oral' })
+  await expect(chip.locator('.kind-dot')).toHaveCSS('background-color', 'rgb(192, 57, 43)')
+  await expect(chip).not.toHaveCSS('background-color', 'rgb(192, 57, 43)')
+
+  await button('+ Add an event').or(page.getByRole('button', { name: /\+.*event/i })).first().click()
+  await dialog().getByLabel('Title').fill('Lab report')
+  await dialog().getByLabel('Category').selectOption({ label: 'English › Assignments' })
+  await expect(dialog().getByLabel('Title')).toHaveValue('Lab report')
+  await expect(dialog().getByLabel('Course')).toBeVisible()
+  await save()
+
+  const subjects = page.locator('.subject')
+  const before = await subjects.evaluateAll((all) => all.map((s) => s.getAttribute('data-category')))
+  const from = (await subjects.nth(1).locator('.grip-handle').boundingBox())!
+  const to = (await subjects.nth(0).locator('h3').first().boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 })
+  await page.mouse.up()
+  await expect(subjects.first()).toHaveAttribute('data-category', before[1]!)
+  await shot('calendar-subjects')
 })
 
 test('everything is still there after a restart, also in French', async () => {

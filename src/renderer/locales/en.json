@@ -17,6 +17,7 @@
     "meals": "Meals"
   },
   "common": {
+    "move": "Move {{name}} (drag, or use the arrow keys)",
     "save": "Save",
     "cancel": "Cancel",
     "close": "Close",
@@ -112,6 +113,9 @@
     "noBoard": "No board yet."
   },
   "calendar": {
+    "addIn": "Add in {{name}}",
+    "group_exam": "Exams",
+    "group_work": "Assignments",
     "year": "Year",
     "month": "Month",
     "week": "Week",

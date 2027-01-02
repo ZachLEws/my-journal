@@ -14,7 +14,7 @@ import { Modal } from '../../core/Modal'
 import { api, useStore, type CalendarView } from '../../core/store'
 import { sectionName } from '../registry'
 import { Categories } from './Categories'
-import { colorOf } from './colors'
+import { colorOf, courseColorOf } from './colors'
 import { EventForm, newEvent, type Editing } from './EventForm'
 
 const CHIPS = 3
@@ -63,7 +63,9 @@ export function CalendarSpread() {
   const done = new Set(journal.completions.map((c) => `${c.taskId} ${c.date}`))
 
   const schoolOn = (date: string) => journal.works.filter((w) => w.date === date)
-  const schoolColor = (work: Work) => journal.settings.schoolColors[work.kind]
+  // The course gives the color, the dot tells an exam from an assignment.
+  const schoolColor = (work: Work) => courseColorOf(journal.categories, work.courseId)
+  const dot = (work: Work) => <i className="kind-dot" style={{ background: journal.settings.schoolColors[work.kind] }} title={t(`school.${work.kind}`)} />
   const openWork = (work: Work) => go('school', workSpread(journal, work.id))
 
   /** Everything on a date: school first, then events, then the cleaning tasks that fall due. */
@@ -78,7 +80,8 @@ export function CalendarSpread() {
           openWork(work)
         }}
       >
-        {work.title}
+        <span>{work.title}</span>
+        {dot(work)}
       </span>
     )),
     ...onDay(date).map(({ event }) => (
@@ -115,6 +118,7 @@ export function CalendarSpread() {
             <strong>{work.title}</strong>
             <small>{t(`school.${work.kind}`)} · {journal.courses.find((c) => c.id === work.courseId)?.name}</small>
           </div>
+          {dot(work)}
           <button onClick={() => openWork(work)}>{t('school.openPage')}</button>
         </div>
       ))}

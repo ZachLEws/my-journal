@@ -164,3 +164,44 @@ describe('bookmarks', () => {
     expect(groups.find((g) => g.id === 'collections')!.sections).toEqual(['cinema', 'library', 'meals'])
   })
 })
+
+describe('course categories and ordering', () => {
+  const own = () => api().load().categories.filter((c) => c.courseId)
+
+  it('gives each course a category of its own color, which follows it', () => {
+    const english = api().saveRecord('course', { id: 0, name: 'English' })
+    api().saveRecord('course', { id: 0, name: 'Maths' })
+    const [first, second] = own()
+    expect(first.color).not.toBe(second.color)
+
+    api().saveRecord('course', { id: english, name: 'Anglais', color: '#112233' })
+    expect(own().find((c) => c.courseId === english)).toMatchObject({ name: 'Anglais', color: '#112233' })
+    expect(() => api().saveRecord('course', { id: english, color: '#c0392b' })).toThrow('RESERVED_COLOR')
+
+    api().deleteRecord('course', english)
+    expect(own().map((c) => c.name)).toEqual(['Maths'])
+  })
+
+  it('keeps the order chosen by hand, new ones going last', () => {
+    const ids = ['b', 'c', 'a'].map((name) => api().saveRecord('course', { id: 0, name }))
+    const names = () => api().load().courses.map((c) => c.name)
+    expect(names()).toEqual(['a', 'b', 'c'])
+    api().reorder('courses', [ids[1], ids[2], ids[0]])
+    api().saveRecord('course', { id: 0, name: '0' })
+    expect(names()).toEqual(['c', 'a', 'b', '0'])
+    expect(() => api().reorder('items' as never, [1])).toThrow('Unknown list')
+  })
+
+  it('restores courses with their categories, also from a backup made before them', async () => {
+    const id = api().saveRecord('course', { id: 0, name: 'English' })
+    api().reorder('courses', [id])
+    const file = join(dir, 'backup.json')
+    await writeBackup(db, dir, file)
+    await readBackup(db, dir, file)
+    expect(own().map((c) => c.name)).toEqual(['English'])
+
+    writeFileSync(file, JSON.stringify({ app: 'my-journal', version: 3, tables: { courses: [{ id: 7, name: 'Old' }] }, covers: {} }))
+    await readBackup(db, dir, file)
+    expect(own()).toMatchObject([{ name: 'Old', courseId: 7 }])
+  })
+})

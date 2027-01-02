@@ -4,6 +4,7 @@ import type { Thought, ThoughtCategory } from '../../../shared/types'
 import { today } from '../../../shared/dates'
 import { Page } from '../../core/book/Page'
 import { formatDate } from '../../core/i18n'
+import { Grip } from '../../core/Grip'
 import { Icon } from '../../core/icons'
 import { DeleteButton } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
@@ -75,8 +76,9 @@ export function BrainSpread() {
         </header>
         <div className="page-body scroll">
           {categories.map((c) => (
-            <section key={c.id} className="thought-category" data-category={c.name}>
+            <section key={c.id} className="thought-category" data-category={c.name} data-sort="thoughtCategories" data-id={c.id}>
               <h2>
+                <Grip list="thoughtCategories" id={c.id} ids={categories.map((other) => other.id)} name={c.name} />
                 <span>{c.name}</span>
                 <button className="icon" onClick={() => setCategory(c)} aria-label={`${t('common.edit')} ${c.name}`}><Icon name="edit" size={15} /></button>
                 <DeleteButton small name={c.name} onConfirm={() => void act(api.deleteRecord('thoughtCategory', c.id))} />

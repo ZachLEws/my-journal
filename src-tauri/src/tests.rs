@@ -326,3 +326,22 @@ fn installers_and_other_runnable_files_are_only_shown() {
     }
     assert!(!is_program("essay.docx"));
 }
+
+#[test]
+fn gives_courses_a_category_and_keeps_the_chosen_order() {
+    let t = Test::new();
+    let add = |name: &str| t.id("saveRecord", json!(["course", { "id": 0, "name": name }]));
+    let (english, maths) = (add("English"), add("Maths"));
+    let categories = t.load()["categories"].clone();
+    assert_ne!(categories[0]["color"], categories[1]["color"]);
+
+    t.call("reorder", json!(["courses", [maths, english]]));
+    assert_eq!(t.load()["courses"][0]["name"], "Maths");
+
+    t.call("saveRecord", json!(["course", { "id": english, "name": "Anglais", "color": "#112233" }]));
+    let renamed = t.load()["categories"].clone();
+    assert!(renamed.as_array().unwrap().iter().any(|c| c["name"] == "Anglais" && c["color"] == "#112233"));
+
+    t.call("deleteRecord", json!(["course", english]));
+    assert_eq!(t.load()["categories"].as_array().unwrap().len(), 1);
+}

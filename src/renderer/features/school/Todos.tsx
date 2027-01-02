@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Todo } from '../../../shared/types'
 import { fits, progressOf } from '../../../shared/progress'
+import { Grip } from '../../core/Grip'
 import { DeleteButton } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
 
@@ -32,7 +33,8 @@ export function Todos({ workId }: { workId: number }) {
     <div className="todos">
       <ul>
         {todos.map((todo, i) => (
-          <li key={todo.id}>
+          <li key={todo.id} data-sort="todos" data-id={todo.id}>
+            <Grip list="todos" id={todo.id} ids={todos.map((other) => other.id)} name={todo.text} />
             <input type="checkbox" checked={todo.done} aria-label={todo.text} onChange={(e) => save({ id: todo.id, done: e.target.checked })} />
             <input
               className="todo-text"

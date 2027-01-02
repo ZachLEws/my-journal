@@ -38,7 +38,7 @@ pub const API_METHODS: &[&str] = &[
     "saveBoard", "deleteBoard", "saveLegendEntry", "deleteLegendEntry", "setMark",
     "saveCategory", "deleteCategory", "saveEvent", "moveSeries", "detachOccurrence", "skipOccurrence", "deleteEvent",
     "saveTask", "deleteTask", "setCompletion", "saveDecorations",
-    "saveRecord", "deleteRecord", "addDocuments", "relocateDocument", "openDocument", "openLink", "openRecipe",
+    "saveRecord", "deleteRecord", "reorder", "addDocuments", "relocateDocument", "openDocument", "openLink", "openRecipe",
     "exportBackup", "importBackup", "snapshot", "applySnapshot",
 ];
 
@@ -48,7 +48,7 @@ const JSON_SETTINGS: &[&str] = &[
 ];
 
 /// Colors a person could not tell apart.
-fn too_close(a: &str, b: &str) -> bool {
+pub(crate) fn too_close(a: &str, b: &str) -> bool {
     let channel = |hex: &str, i: usize| hex.get(i..i + 2).and_then(|h| u8::from_str_radix(h, 16).ok());
     let mut sum = 0.0;
     for i in [1, 3, 5] {
@@ -158,14 +158,15 @@ impl Journal {
             "SELECT id, type, format, title, creator, cover, color, genre, date, planned_on AS plannedOn,
              started_on AS startedOn, done_on AS doneOn, description, comments, rating, status FROM items ORDER BY id",
         )?);
-        let mut boards = query("SELECT id, name, is_calendar AS isCalendar FROM boards ORDER BY id")?;
+        let mut boards = query("SELECT id, name, is_calendar AS isCalendar FROM boards ORDER BY position IS NULL, position, id")?;
         for board in &mut boards {
             board["isCalendar"] = (board["isCalendar"] != 0).into();
         }
         put("boards", boards);
-        put("legend", query("SELECT id, board_id AS boardId, color, label FROM legend ORDER BY id")?);
+        put("legend", query("SELECT id, board_id AS boardId, color, label FROM legend ORDER BY position IS NULL, position, id")?);
         put("marks", query("SELECT board_id AS boardId, date, legend_id AS legendId FROM marks")?);
-        put("categories", query("SELECT id, name, color, parent_id AS parentId FROM categories ORDER BY name")?);
+        put("categories", query("SELECT id, name, color, parent_id AS parentId, course_id AS courseId FROM categories
+             ORDER BY position IS NULL, position, name")?);
         put("events", query(
             "SELECT id, title, date, time, category_id AS categoryId, notes, repeat,
              repeat_interval AS repeatInterval, repeat_unit AS repeatUnit, repeat_until AS repeatUntil
@@ -408,6 +409,10 @@ impl Journal {
 
             "saveRecord" => records::save_record(&self.db(), string(0), object(1)?)?.into(),
             "deleteRecord" => records::delete_record(&self.db(), string(0), number(1)?).map(|_| null.clone())?,
+            "reorder" => {
+                let ids = arg(1).as_array().ok_or("Expected a list")?;
+                records::reorder(&self.db(), string(0), ids).map(|_| null.clone())?
+            }
             "addDocuments" => records::add_documents(self, host, number(0)?, string(1)).map(|_| null.clone())?,
             "relocateDocument" => records::relocate_document(self, host, number(0)?).map(|_| null.clone())?,
             "openDocument" => records::open_document(self, host, number(0)?)?.into(),

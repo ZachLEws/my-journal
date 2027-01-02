@@ -4,7 +4,9 @@ import type { Course, Work } from '../../../shared/types'
 import { Page } from '../../core/book/Page'
 import { progressOf } from '../../../shared/progress'
 import { formatDate } from '../../core/i18n'
+import { Grip } from '../../core/Grip'
 import { Icon } from '../../core/icons'
+import { courseColorOf } from '../calendar/colors'
 import { DeleteButton } from '../../core/Modal'
 import { api, useStore } from '../../core/store'
 import { sectionName } from '../registry'
@@ -29,8 +31,9 @@ export function SchoolSpread({ spread }: { spread: number }) {
 
   const blocks = (page: ReturnType<typeof listPages>[number] = []) =>
     page.map(({ key, items }) => (
-      <section key={key.id} className="course" data-course={key.name}>
-        <h2>
+      <section key={key.id} className="course" data-course={key.name} data-sort="courses" data-id={key.id}>
+        <h2 style={{ borderColor: courseColorOf(journal.categories, key.id) }}>
+          <Grip list="courses" id={key.id} ids={journal.courses.map((c) => c.id)} name={key.name} />
           <span>{key.name}</span>
           <button className="icon add-work" onClick={() => setWork(blank(key.id, 'work'))}>+ {t('school.work')}</button>
           <button className="icon add-exam" onClick={() => setWork(blank(key.id, 'exam'))}>+ {t('school.exam')}</button>

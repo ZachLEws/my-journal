@@ -12,6 +12,15 @@ export const FIX_DATES = `
     ELSE '' END;
 `
 
+// Gives every course its calendar category. Safe to run again: it only fills in what is missing.
+export const COURSE_CATEGORIES = `
+  INSERT INTO categories (name, color, course_id)
+  SELECT name, CASE (SELECT count(*) FROM courses other WHERE other.id < courses.id) % 8
+    WHEN 0 THEN '#2e8b57' WHEN 1 THEN '#d9822b' WHEN 2 THEN '#7b4fa3' WHEN 3 THEN '#138d90'
+    WHEN 4 THEN '#b8892f' WHEN 5 THEN '#c2577a' WHEN 6 THEN '#5d6d1e' ELSE '#8a5a44' END, id
+  FROM courses WHERE id NOT IN (SELECT course_id FROM categories WHERE course_id IS NOT NULL);
+`
+
 // Never edit a released migration: add a new one at the end so existing data survives updates.
 export const MIGRATIONS = [
   `
@@ -180,6 +189,16 @@ export const MIGRATIONS = [
   `,
   `
   ALTER TABLE items ADD COLUMN format TEXT NOT NULL DEFAULT 'movie' CHECK (format IN ('movie','series'));
+  `,
+  `
+  ALTER TABLE categories ADD COLUMN course_id INTEGER REFERENCES courses(id) ON DELETE CASCADE;
+  ALTER TABLE categories ADD COLUMN position INTEGER;
+  ALTER TABLE legend ADD COLUMN position INTEGER;
+  ALTER TABLE boards ADD COLUMN position INTEGER;
+  ALTER TABLE thought_categories ADD COLUMN position INTEGER;
+  ALTER TABLE courses ADD COLUMN position INTEGER;
+  ALTER TABLE todos ADD COLUMN position INTEGER;
+  ${COURSE_CATEGORIES}
   `
 ]
 

@@ -7,9 +7,7 @@ const byDate = (a: Work, b: Work) => (a.date || '9999').localeCompare(b.date || 
 
 /** The list: each course with its work and exams, cut into pages. */
 export function listPages(journal: Journal) {
-  const blocks = [...journal.courses]
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map((course) => ({ key: course, items: journal.works.filter((w) => w.courseId === course.id).sort(byDate) }))
+  const blocks = journal.courses.map((course) => ({ key: course, items: journal.works.filter((w) => w.courseId === course.id).sort(byDate) }))
   return paginate(blocks, ROWS)
 }
 

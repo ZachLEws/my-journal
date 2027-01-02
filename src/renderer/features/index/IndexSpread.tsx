@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { today } from '../../../shared/dates'
 import { upcoming } from '../../../shared/events'
 import { Page } from '../../core/book/Page'
+import { Grip } from '../../core/Grip'
 import { formatDate } from '../../core/i18n'
 import { itemsOf } from '../../core/items'
 import { useStore } from '../../core/store'
@@ -34,7 +35,8 @@ export function IndexSpread() {
       {id === 'mood' && (
         <ul>
           {journal.boards.map((b) => (
-            <li key={b.id}>
+            <li key={b.id} className="board-line" data-sort="boards" data-id={b.id}>
+              <Grip list="boards" id={b.id} ids={journal.boards.map((other) => other.id)} name={b.name} />
               <button
                 onClick={() => {
                   setUi((u) => ({ ...u, mood: { ...u.mood, board: b.id } }))
